@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum: finish tasks honestly, climb the weekly board</title>
+<meta name="description" content="Momentum is a to-do app that rewards consistency and honest estimates. Try the live demo.">
+<style>
+:root{--bg:#0e1424;--card:#171f36;--card2:#1e2845;--line:#2a3558;--text:#eef2ff;--mute:#9aa6c9;--accent:#6c8cff;--accent2:#35e0b0;--warn:#ffb454;--bad:#ff6b81}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#25336b 0,transparent 60%),var(--bg);color:var(--text);min-height:100vh}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.4rem;letter-spacing:-.02em}
+.logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-style:normal;color:#0b1020}
+.badge{font-size:.75rem;color:var(--warn);border:1px solid #5a4520;background:#2a2112;padding:4px 10px;border-radius:99px}
+.hero{margin:18px 0 22px}
+.hero h1{font-size:clamp(1.6rem,4.5vw,2.3rem);margin:0 0 6px;letter-spacing:-.03em}
+.hero p{margin:0;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.stat b{display:block;font-size:1.7rem;letter-spacing:-.02em}
+.stat span{color:var(--mute);font-size:.8rem}
+.bar{height:8px;background:#0b1020;border-radius:9px;overflow:hidden;margin-top:8px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .5s}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:18px}
+h2{font-size:1.05rem;margin:0 0 12px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text],input[type=number]{background:#0e1630;border:1px solid var(--line);color:var(--text);padding:12px;border-radius:12px;font:inherit;min-width:0}
+input[name=title]{flex:1 1 220px}input[name=est]{width:120px}
+button{border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;background:linear-gradient(135deg,var(--accent),#8a6cff);color:#fff;transition:transform .1s,opacity .2s}
+button:hover{transform:translateY(-1px)}button:disabled{opacity:.4;cursor:default;transform:none}
+button.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+button.good{background:linear-gradient(135deg,#1fbf8f,var(--accent2));color:#04281d}
+.task{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px;border:1px solid var(--line);background:var(--card2);border-radius:14px;margin-top:10px}
+.task.done{opacity:.78}
+.task h3{margin:0 0 4px;font-size:1rem}
+.meta{color:var(--mute);font-size:.82rem}
+.pill{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:99px;margin-right:6px;background:#26325a;color:#c9d3ff}
+.pill.run{background:#3a2c10;color:var(--warn)}.pill.ok{background:#0f3a2e;color:var(--accent2)}.pill.no{background:#401a24;color:var(--bad)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--warn);min-width:56px;text-align:right}
+.empty{color:var(--mute);text-align:center;padding:22px 0}
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:12px}
+.row:nth-child(odd){background:#1a2340}
+.row.me{outline:2px solid var(--accent);background:#22305f}
+.rank{width:30px;font-weight:800;color:var(--mute)}.row:nth-child(-n+5) .rank{color:var(--accent2)}
+.name{flex:1}.pts{font-weight:700}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:#0f1a36;border:1px solid var(--accent);padding:12px 18px;border-radius:14px;opacity:0;transition:.3s;max-width:90vw;z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+details{color:var(--mute);font-size:.88rem}summary{cursor:pointer;color:var(--text);font-weight:600}
+table{border-collapse:collapse;width:100%;margin-top:8px}td{padding:6px 4px;border-top:1px solid var(--line)}td:last-child{text-align:right;color:var(--text);font-weight:700}
+footer{color:var(--mute);font-size:.82rem;text-align:center;margin-top:26px;line-height:1.6}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><i>M</i>Momentum</div>
+    <span class="badge">Live demo, saved only in your browser</span>
+  </header>
+  <div class="hero">
+    <h1>Do the work. Estimate honestly. Climb the board.</h1>
+    <p>Start a task, finish it, and earn points. The closer your estimate is to the real time, the more you score.</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sPts">0</b><span>points this week</span></div>
+    <div class="stat"><b id="sDone">0</b><span>tasks done today</span><div class="bar"><div id="capBar"></div></div></div>
+    <div class="stat"><b id="sRank">-</b><span>your weekly rank</span></div>
+    <div class="stat"><b id="sStreak">0</b><span>day streak</span></div>
+  </div>
+
+  <div class="panel">
+    <h2>New task</h2>
+    <form id="add">
+      <input type="text" name="title" placeholder="What will you do?" maxlength="120" required>
+      <input type="number" name="est" min="1" max="480" value="25" aria-label="Estimate in minutes" required>
+      <button type="submit">Add task</button>
+    </form>
+    <div class="meta" style="margin-top:8px">Estimate is in minutes. It locks when you press Start.</div>
+  </div>
+
+  <div class="panel">
+    <h2>My tasks</h2>
+    <div id="list"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Weekly leaderboard <span class="meta" id="week"></span></h2>
+    <div id="board"></div>
+    <div class="meta" style="margin-top:8px">Top 5 each week win rewards. Other players here are sample data.</div>
+  </div>
+
+  <div class="panel">
+    <details>
+      <summary>How points work</summary>
+      <table>
+        <tr><td>Finish a task</td><td>+10</td></tr>
+        <tr><td>Actual time within 20% of your estimate</td><td>+5</td></tr>
+        <tr><td>Actual time within 50% of your estimate</td><td>+2</td></tr>
+        <tr><td>Proof photo approved</td><td>+5</td></tr>
+        <tr><td>First scored task of the day</td><td>+3</td></tr>
+      </table>
+      <p>At most 10 scored tasks a day, and a task needs real active time to count. Days and weeks use Cairo time.</p>
+    </details>
+  </div>
+
+  <footer>
+    Momentum is a serverless design on AWS (Lambda, API Gateway, DynamoDB, Cognito, S3, CloudFront).<br>
+    This page runs the same scoring rules in your browser so you can try it. The AWS backend is a design and is not deployed.<br>
+    <a href="https://github.com/GeorgeBoulus/momentum-serverless-todo">Source and architecture on GitHub</a> · Built by George Boulus
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(()=>{
+const KEY="momentum-demo-v1", TZ="Africa/Cairo";
+// Demo: a task counts after 5 seconds of active time. The real design requires 2 minutes.
+const MIN_ACTIVE_S=5, CAP=10, BASE=10, PROOF=5, DAILY=3;
+const SAMPLE=[["Nour",58],["Karim",51],["Salma",44],["Omar",37],["Laila",29],["Youssef",21],["Mariam",14]];
+const $=s=>document.querySelector(s);
+let S=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){return fresh()}}
+function fresh(){return{tasks:[],scores:{},days:[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function cairoParts(ms){const p=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ms));return p}
+function dayOf(ms){return cairoParts(ms)}
+function weekOf(ms){const d=new Date(dayOf(ms)+"T00:00:00Z");const dow=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-dow+3);const y=d.getUTCFullYear();const j=new Date(Date.UTC(y,0,4));const w=1+Math.round(((d-j)/864e5-3+((j.getUTCDay()+6)%7))/7);return y+"-W"+String(w).padStart(2,"0")}
+function accuracy(est,act){const r=act/est;return r>=.8&&r<=1.2?5:(r>=.5&&r<=1.5?2:0)}
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),3200)}
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+
+$("#add").addEventListener("submit",e=>{e.preventDefault();const f=e.target;
+  S.tasks.unshift({id:Date.now().toString(36),title:f.title.value.trim(),est:Number(f.est.value),status:"todo"});
+  f.title.value="";save();render()});
+
+function act(id,a){const t=S.tasks.find(x=>x.id===id);if(!t)return;const now=Date.now();
+  if(a==="start"){t.status="doing";t.startedAt=now}
+  if(a==="del"){S.tasks=S.tasks.filter(x=>x!==t)}
+  if(a==="done"){complete(t,now)}
+  save();render()}
+
+function complete(t,now){
+  const secs=(now-t.startedAt)/1000;t.status="done";t.completedAt=now;t.actualMin=Math.max(secs/60,0.01);
+  const day=dayOf(now),wk=weekOf(now);
+  const doneToday=S.tasks.filter(x=>x.status==="done"&&x!==t&&x.scored&&dayOf(x.completedAt)===day).length;
+  t.scored=secs>=MIN_ACTIVE_S&&doneToday<CAP;
+  if(!t.scored){t.pts=0;toast(secs<MIN_ACTIVE_S?"Too quick to count. Do the task first.":"Daily cap reached (10 scored tasks).");return}
+  let p=BASE+accuracy(t.est,t.actualMin);
+  if(!S.days.includes(day)){S.days.push(day);p+=DAILY;t.dailyBonus=true}
+  t.pts=p;S.scores[wk]=(S.scores[wk]||0)+p;
+  toast("+"+p+" points"+(t.dailyBonus?" (includes first-of-the-day bonus)":""));
+}
+
+function proof(id,file){const t=S.tasks.find(x=>x.id===id);if(!t||!file)return;
+  const ok=file.type==="image/jpeg"&&file.size>=1024&&file.size<=5*1024*1024;
+  if(!ok){t.proof="rejected";toast("Proof rejected. Use a JPEG between 1 KB and 5 MB.")}
+  else{t.proof="approved";if(t.scored){t.pts+=PROOF;S.scores[weekOf(t.completedAt)]+=PROOF;toast("Proof approved, +5 points")}else toast("Proof approved, but this task was not scored")}
+  save();render()}
+
+function streak(){let n=0;const set=new Set(S.days);let d=new Date(dayOf(Date.now())+"T00:00:00Z");
+  if(!set.has(d.toISOString().slice(0,10)))d.setUTCDate(d.getUTCDate()-1);
+  while(set.has(d.toISOString().slice(0,10))){n++;d.setUTCDate(d.getUTCDate()-1)}return n}
+
+function render(){
+  const now=Date.now(),day=dayOf(now),wk=weekOf(now),mine=S.scores[wk]||0;
+  const today=S.tasks.filter(t=>t.scored&&dayOf(t.completedAt)===day).length;
+  $("#sPts").textContent=mine;$("#sDone").textContent=today+" / "+CAP;$("#capBar").style.width=(today/CAP*100)+"%";$("#sStreak").textContent=streak();
+  $("#week").textContent="· "+wk;
+  const rows=SAMPLE.map(([n,p])=>({n,p,me:false}));rows.push({n:"You",p:mine,me:true});
+  rows.sort((a,b)=>b.p-a.p||(a.me?1:-1));
+  const rk=rows.findIndex(r=>r.me)+1;$("#sRank").textContent=mine?"#"+rk:"-";
+  $("#board").innerHTML=rows.map((r,i)=>`<div class="row${r.me?" me":""}"><span class="rank">${i+1}</span><span class="name">${r.n}</span><span class="pts">${r.p} pts</span></div>`).join("");
+  $("#list").innerHTML=S.tasks.length?S.tasks.map(t=>{
+    let st="",btn="";
+    if(t.status==="todo"){st=`<span class="pill">To do</span>Estimate ${t.est} min`;btn=`<button data-a="start" data-id="${t.id}">Start</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
+    if(t.status==="doing"){st=`<span class="pill run">In progress</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}">00:00</span><button class="good" data-a="done" data-id="${t.id}">Complete</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
+    if(t.status==="done"){st=`<span class="pill ${t.scored?"ok":"no"}">${t.scored?"+"+t.pts+" pts":"Not scored"}</span>Done in ${t.actualMin<1?Math.max(1,Math.round(t.actualMin*60))+" sec":t.actualMin.toFixed(1)+" min"} (estimate ${t.est} min)${t.proof?` · proof ${t.proof}`:""}`;
+      if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}"></label>`}
+    return `<div class="task ${t.status}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">No tasks yet. Add one above and press Start.</div>`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
+document.addEventListener("change",e=>{if(e.target.dataset.proof)proof(e.target.dataset.proof,e.target.files[0])});
+setInterval(()=>document.querySelectorAll(".timer").forEach(t=>t.textContent=fmt((Date.now()-Number(t.dataset.since))/1000)),500);
+render();
+})();
+</script>
+</body>
+</html>
