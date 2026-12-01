@@ -110,7 +110,7 @@ footer a{color:var(--accent)}
   <footer>
     Momentum is a serverless design on AWS (Lambda, API Gateway, DynamoDB, Cognito, S3, CloudFront).<br>
     This page runs the same scoring rules in your browser so you can try it. The AWS backend is a design and is not deployed.<br>
-    <a href="https://github.com/GeorgeBoulus/momentum-serverless-todo">Source and architecture on GitHub</a> · Built by George Boulus
+    <a href="https://github.com/GeorgeBoulus/momentum-serverless-todo">Source and architecture on GitHub</a> · Built by George Boulus<br><button class="ghost" id="reset" type="button" style="margin-top:10px;padding:7px 12px;font-size:.8rem">Reset demo data</button>
   </footer>
 </div>
 <div class="toast" id="toast"></div>
@@ -150,7 +150,7 @@ function complete(t,now){
   const doneToday=S.tasks.filter(x=>x.status==="done"&&x!==t&&x.scored&&dayOf(x.completedAt)===day).length;
   t.scored=secs>=MIN_ACTIVE_S&&doneToday<CAP;
   if(!t.scored){t.pts=0;toast(secs<MIN_ACTIVE_S?"Too quick to count. Do the task first.":"Daily cap reached (10 scored tasks).");return}
-  let p=BASE+accuracy(t.est,t.actualMin);
+  const acc=accuracy(t.est,t.actualMin);t.acc=acc;let p=BASE+acc;
   if(!S.days.includes(day)){S.days.push(day);p+=DAILY;t.dailyBonus=true}
   t.pts=p;S.scores[wk]=(S.scores[wk]||0)+p;
   toast("+"+p+" points"+(t.dailyBonus?" (includes first-of-the-day bonus)":""));
@@ -159,9 +159,10 @@ function complete(t,now){
 function proof(id,file){const t=S.tasks.find(x=>x.id===id);if(!t||!file)return;
   const ok=file.type==="image/jpeg"&&file.size>=1024&&file.size<=5*1024*1024;
   if(!ok){t.proof="rejected";toast("Proof rejected. Use a JPEG between 1 KB and 5 MB.")}
-  else{t.proof="approved";if(t.scored){t.pts+=PROOF;S.scores[weekOf(t.completedAt)]+=PROOF;toast("Proof approved, +5 points")}else toast("Proof approved, but this task was not scored")}
+  else{t.proof="approved";if(t.scored){t.pts+=PROOF;t.proofPts=PROOF;S.scores[weekOf(t.completedAt)]+=PROOF;toast("Proof approved, +5 points")}else toast("Proof approved, but this task was not scored")}
   save();render()}
 
+function breakdown(t){const a=[BASE+" base"];if(t.acc)a.push("+"+t.acc+" estimate accuracy");if(t.dailyBonus)a.push("+"+DAILY+" first of the day");if(t.proofPts)a.push("+"+t.proofPts+" proof");return a.join(" ");}
 function streak(){let n=0;const set=new Set(S.days);let d=new Date(dayOf(Date.now())+"T00:00:00Z");
   if(!set.has(d.toISOString().slice(0,10)))d.setUTCDate(d.getUTCDate()-1);
   while(set.has(d.toISOString().slice(0,10))){n++;d.setUTCDate(d.getUTCDate()-1)}return n}
@@ -179,11 +180,11 @@ function render(){
     let st="",btn="";
     if(t.status==="todo"){st=`<span class="pill">To do</span>Estimate ${t.est} min`;btn=`<button data-a="start" data-id="${t.id}">Start</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
     if(t.status==="doing"){st=`<span class="pill run">In progress</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}">00:00</span><button class="good" data-a="done" data-id="${t.id}">Complete</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
-    if(t.status==="done"){st=`<span class="pill ${t.scored?"ok":"no"}">${t.scored?"+"+t.pts+" pts":"Not scored"}</span>Done in ${t.actualMin<1?Math.max(1,Math.round(t.actualMin*60))+" sec":t.actualMin.toFixed(1)+" min"} (estimate ${t.est} min)${t.proof?` · proof ${t.proof}`:""}`;
+    if(t.status==="done"){st=`<span class="pill ${t.scored?"ok":"no"}">${t.scored?"+"+t.pts+" pts":"Not scored"}</span>Done in ${t.actualMin<1?Math.max(1,Math.round(t.actualMin*60))+" sec":t.actualMin.toFixed(1)+" min"} (estimate ${t.est} min)${t.proof?` · proof ${t.proof}`:""}${t.scored?`<br>${breakdown(t)}`:""}`;
       if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}"></label>`}
     return `<div class="task ${t.status}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">No tasks yet. Add one above and press Start.</div>`;
 }
-document.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
+document.addEventListener("click",e=>{if(e.target.id==="reset"&&confirm("Clear all demo tasks and points?")){S=fresh();save();render();return}const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
 document.addEventListener("change",e=>{if(e.target.dataset.proof)proof(e.target.dataset.proof,e.target.files[0])});
 setInterval(()=>document.querySelectorAll(".timer").forEach(t=>t.textContent=fmt((Date.now()-Number(t.dataset.since))/1000)),500);
 render();
