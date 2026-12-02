@@ -33,14 +33,19 @@ button:hover{transform:translateY(-1px)}button:disabled{opacity:.4;cursor:defaul
 button.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
 button.good{background:linear-gradient(135deg,#1fbf8f,var(--accent2));color:#04281d}
 .task{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px;border:1px solid var(--line);background:var(--card2);border-radius:14px;margin-top:10px}
-.task.done{opacity:.78}
+.task.done{opacity:.85;border-left:4px solid var(--accent2)}
+.task.doing{border-left:4px solid var(--warn)}
+.task.todo{border-left:4px solid #3a4a85}
+.task{transition:transform .15s,border-color .2s}.task:hover{transform:translateY(-1px)}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.stat{transition:transform .15s}.stat:hover{transform:translateY(-2px)}
 .task h3{margin:0 0 4px;font-size:1rem}
 .meta{color:var(--mute);font-size:.82rem}
 .pill{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:99px;margin-right:6px;background:#26325a;color:#c9d3ff}
 .pill.run{background:#3a2c10;color:var(--warn)}.pill.ok{background:#0f3a2e;color:var(--accent2)}.pill.no{background:#401a24;color:var(--bad)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--warn);min-width:56px;text-align:right}
-.empty{color:var(--mute);text-align:center;padding:22px 0}
+.empty{color:var(--mute);text-align:center;padding:26px 12px;border:1px dashed var(--line);border-radius:14px;line-height:1.5}
 .row{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:12px}
 .row:nth-child(odd){background:#1a2340}
 .row.me{outline:2px solid var(--accent);background:#22305f}
@@ -58,7 +63,7 @@ footer a{color:var(--accent)}
 <div class="wrap">
   <header>
     <div class="logo"><i>M</i>Momentum</div>
-    <span class="badge">Live demo, saved only in your browser</span>
+    <span class="badge">Demo · saved on this device only</span>
   </header>
   <div class="hero">
     <h1>Do the work. Estimate honestly. Climb the board.</h1>
@@ -90,7 +95,7 @@ footer a{color:var(--accent)}
   <div class="panel">
     <h2>Weekly leaderboard <span class="meta" id="week"></span></h2>
     <div id="board"></div>
-    <div class="meta" style="margin-top:8px">Top 5 each week win rewards. Other players here are sample data.</div>
+    <div class="meta" style="margin-top:8px">The other players are made-up sample data, and there are no real prizes. In the full design the weekly top 5 would get rewards.</div>
   </div>
 
   <div class="panel">
@@ -109,7 +114,7 @@ footer a{color:var(--accent)}
 
   <footer>
     Momentum is a serverless design on AWS (Lambda, API Gateway, DynamoDB, Cognito, S3, CloudFront).<br>
-    This page runs the same scoring rules in your browser so you can try it. The AWS backend is a design and is not deployed.<br>
+    This page runs the same scoring rules in your browser so you can try it. Your tasks and points are saved on this device only. There are no accounts and no sync between devices. The AWS backend is a design and is not deployed.<br>
     <a href="https://github.com/GeorgeBoulus/momentum-serverless-todo">Source and architecture on GitHub</a> · Built by George Boulus<br><button class="ghost" id="reset" type="button" style="margin-top:10px;padding:7px 12px;font-size:.8rem">Reset demo data</button>
   </footer>
 </div>
@@ -182,7 +187,7 @@ function render(){
     if(t.status==="doing"){st=`<span class="pill run">In progress</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}">00:00</span><button class="good" data-a="done" data-id="${t.id}">Complete</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
     if(t.status==="done"){st=`<span class="pill ${t.scored?"ok":"no"}">${t.scored?"+"+t.pts+" pts":"Not scored"}</span>Done in ${t.actualMin<1?Math.max(1,Math.round(t.actualMin*60))+" sec":t.actualMin.toFixed(1)+" min"} (estimate ${t.est} min)${t.proof?` · proof ${t.proof}`:""}${t.scored?`<br>${breakdown(t)}`:""}`;
       if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}"></label>`}
-    return `<div class="task ${t.status}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">No tasks yet. Add one above and press Start.</div>`;
+    return `<div class="task ${t.status}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">Nothing here yet.<br>Add a task above, press Start, do it, then press Complete to earn points.</div>`;
 }
 document.addEventListener("click",e=>{if(e.target.id==="reset"&&confirm("Clear all demo tasks and points?")){S=fresh();save();render();return}const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
 document.addEventListener("change",e=>{if(e.target.dataset.proof)proof(e.target.dataset.proof,e.target.files[0])});
