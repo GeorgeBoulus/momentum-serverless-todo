@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Momentum: finish tasks honestly, climb the weekly board</title>
 <meta name="description" content="Momentum is a to-do app that rewards consistency and honest estimates. Try the live demo.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1424">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Momentum">
 <style>
 :root{--bg:#0e1424;--card:#171f36;--card2:#1e2845;--line:#2a3558;--text:#eef2ff;--mute:#9aa6c9;--accent:#6c8cff;--accent2:#35e0b0;--warn:#ffb454;--bad:#ff6b81}
 *{box-sizing:border-box}
@@ -131,7 +138,7 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 
   <footer>
     Momentum is a serverless design on AWS (Lambda, API Gateway, DynamoDB, Cognito, S3, CloudFront).<br>
-    This page runs the same scoring rules in your browser so you can try it. Your tasks and points are saved on this device only. There are no accounts and no sync between devices. The AWS backend is a design and is not deployed.<br>
+    This page runs the same scoring rules in your browser so you can try it. Your tasks and points are saved on this device only. There are no accounts and no sync between devices. You can install this page on your phone and use it offline. The AWS backend is a design and is not deployed.<br>
     <a href="https://github.com/GeorgeBoulus/momentum-serverless-todo">Source and architecture on GitHub</a> · Built by George Boulus<br><button class="ghost" id="reset" type="button" style="margin-top:10px;padding:7px 12px;font-size:.8rem">Reset demo data</button>
   </footer>
 </div>
@@ -211,6 +218,9 @@ document.addEventListener("change",e=>{if(e.target.dataset.proof)proof(e.target.
 setInterval(()=>document.querySelectorAll(".timer").forEach(t=>t.textContent=fmt((Date.now()-Number(t.dataset.since))/1000)),500);
 render();
 })();
+</script>
+<script>
+if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 </script>
 </body>
 </html>
