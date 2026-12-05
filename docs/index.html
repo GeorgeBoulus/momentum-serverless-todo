@@ -79,6 +79,7 @@ input[type=text],input[type=number],button,.task label{min-height:46px;font-size
 .row{padding:12px 10px}
 .toast{bottom:16px;width:calc(100vw - 24px);text-align:center}
 }
+@media (max-width:480px){.acts.stack{flex-direction:column;align-items:stretch}.acts.stack>*{flex:1 1 auto;width:100%}}
 @media (max-width:360px){.hero h1{font-size:1.45rem}.stat b{font-size:1.3rem}}
 html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 </style>
@@ -123,6 +124,16 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
   </div>
 
   <div class="panel">
+    <h2>Backup</h2>
+    <p class="meta" style="margin:0 0 12px">Your tasks and points are saved in this browser only. Export a backup file to keep them safe or to move them to another device.</p>
+    <div class="acts stack">
+      <button type="button" id="exportBtn">Export backup</button>
+      <label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Import backup<input type="file" accept="application/json,.json" id="importFile" hidden></label>
+      <button class="ghost" type="button" id="undoBtn" hidden>Undo import</button>
+    </div>
+  </div>
+
+  <div class="panel">
     <details>
       <summary>How points work</summary>
       <table>
@@ -146,7 +157,7 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 
 <script>
 (()=>{
-const KEY="momentum-demo-v1", TZ="Africa/Cairo";
+const KEY="momentum-demo-v1", BKKEY=KEY+"-pre-import", TZ="Africa/Cairo";
 // Demo: a task counts after 5 seconds of active time. The real design requires 2 minutes.
 const MIN_ACTIVE_S=5, CAP=10, BASE=10, PROOF=5, DAILY=3;
 const SAMPLE=[["Nour",58],["Karim",51],["Salma",44],["Omar",37],["Laila",29],["Youssef",21],["Mariam",14]];
@@ -155,6 +166,47 @@ let S=load();
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){return fresh()}}
 function fresh(){return{tasks:[],scores:{},days:[]}}
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const isNum=v=>typeof v==="number"&&isFinite(v);
+function exportBackup(){
+  const data={app:"momentum-demo",version:1,exportedAt:new Date().toISOString(),state:S};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="momentum-backup-"+dayOf(Date.now())+".json";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);toast("Backup downloaded");
+}
+function cleanState(data){
+  const raw=data&&typeof data==="object"?(data.state&&typeof data.state==="object"?data.state:data):null;
+  if(!raw||!Array.isArray(raw.tasks)||!raw.scores||typeof raw.scores!=="object"||Array.isArray(raw.scores)||!Array.isArray(raw.days))return null;
+  const tasks=[];
+  for(const t of raw.tasks){
+    if(!t||typeof t!=="object"||typeof t.id!=="string"||!t.id||typeof t.title!=="string"||!isNum(t.est)||!["todo","doing","done"].includes(t.status))continue;
+    const o={id:t.id,title:t.title.slice(0,120),est:Math.min(480,Math.max(1,Math.round(t.est))),status:t.status};
+    if(t.status!=="todo"){if(!isNum(t.startedAt))continue;o.startedAt=t.startedAt}
+    if(t.status==="done"){
+      if(!isNum(t.completedAt))continue;
+      o.completedAt=t.completedAt;o.actualMin=isNum(t.actualMin)?t.actualMin:0.01;o.scored=!!t.scored;o.pts=isNum(t.pts)?t.pts:0;
+      if(isNum(t.acc))o.acc=t.acc;if(t.dailyBonus)o.dailyBonus=true;if(isNum(t.proofPts))o.proofPts=t.proofPts;if(t.proof==="approved"||t.proof==="rejected")o.proof=t.proof;
+    }
+    tasks.push(o);
+  }
+  const scores={};for(const k of Object.keys(raw.scores)){const v=raw.scores[k];if(/^\d{4}-W\d{2}$/.test(k)&&isNum(v)&&v>=0)scores[k]=v}
+  const days=[...new Set(raw.days.filter(d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)))];
+  return {tasks,scores,days};
+}
+function importFile(file){if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{let data;try{data=JSON.parse(r.result)}catch(e){toast("That file is not a Momentum backup. Nothing changed.");return}
+    const next=cleanState(data);
+    if(!next){toast("That file is not a Momentum backup. Nothing changed.");return}
+    const n=next.tasks.length;
+    if(!confirm("Replace your current tasks and points with this backup ("+n+" task"+(n===1?"":"s")+")? Your current data is saved first, so you can undo."))return;
+    localStorage.setItem(BKKEY,JSON.stringify(S));S=next;save();render();toast("Backup imported. Press Undo import if it looks wrong.")};
+  r.onerror=()=>toast("Could not read that file. Nothing changed.");
+  r.readAsText(file);
+}
+function undoImport(){const prev=localStorage.getItem(BKKEY);if(!prev)return;
+  try{S=JSON.parse(prev)}catch(e){toast("Could not restore the previous data.");return}
+  localStorage.removeItem(BKKEY);save();render();toast("Previous data restored.")}
 function cairoParts(ms){const p=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ms));return p}
 function dayOf(ms){return cairoParts(ms)}
 function weekOf(ms){const d=new Date(dayOf(ms)+"T00:00:00Z");const dow=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-dow+3);const y=d.getUTCFullYear();const j=new Date(Date.UTC(y,0,4));const w=1+Math.round(((d-j)/864e5-3+((j.getUTCDay()+6)%7))/7);return y+"-W"+String(w).padStart(2,"0")}
@@ -201,6 +253,7 @@ function render(){
   const today=S.tasks.filter(t=>t.scored&&dayOf(t.completedAt)===day).length;
   $("#sPts").textContent=mine;$("#sDone").textContent=today+" / "+CAP;$("#capBar").style.width=(today/CAP*100)+"%";$("#sStreak").textContent=streak();
   $("#week").textContent="· "+wk;
+  $("#undoBtn").hidden=!localStorage.getItem(BKKEY);
   const rows=SAMPLE.map(([n,p])=>({n,p,me:false}));rows.push({n:"You",p:mine,me:true});
   rows.sort((a,b)=>b.p-a.p||(a.me?1:-1));
   const rk=rows.findIndex(r=>r.me)+1;$("#sRank").textContent=mine?"#"+rk:"-";
@@ -213,8 +266,11 @@ function render(){
       if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}"></label>`}
     return `<div class="task ${t.status}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">Nothing here yet.<br>Add a task above, press Start, do it, then press Complete to earn points.</div>`;
 }
-document.addEventListener("click",e=>{if(e.target.id==="reset"&&confirm("Clear all demo tasks and points?")){S=fresh();save();render();return}const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
+document.addEventListener("click",e=>{if(e.target.id==="reset"&&confirm("Clear all demo tasks and points?")){S=fresh();localStorage.removeItem(BKKEY);save();render();return}const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
 document.addEventListener("change",e=>{if(e.target.dataset.proof)proof(e.target.dataset.proof,e.target.files[0])});
+$("#exportBtn").addEventListener("click",exportBackup);
+$("#undoBtn").addEventListener("click",undoImport);
+$("#importFile").addEventListener("change",e=>{importFile(e.target.files[0]);e.target.value=""});
 setInterval(()=>document.querySelectorAll(".timer").forEach(t=>t.textContent=fmt((Date.now()-Number(t.dataset.since))/1000)),500);
 render();
 })();
