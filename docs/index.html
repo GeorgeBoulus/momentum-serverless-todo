@@ -51,6 +51,8 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 .pill{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:99px;margin-right:6px;background:#26325a;color:#c9d3ff}
 .pill.run{background:#3a2c10;color:var(--warn)}.pill.ok{background:#0f3a2e;color:var(--accent2)}.pill.no{background:#401a24;color:var(--bad)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.editrow{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 240px;min-width:0;align-items:center}
+.editrow input[type=text]{flex:1 1 150px}.editrow input[type=number]{width:110px}
 .timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--warn);min-width:56px;text-align:right}
 .empty{color:var(--mute);text-align:center;padding:26px 12px;border:1px dashed var(--line);border-radius:14px;line-height:1.5}
 .row{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:12px}
@@ -58,7 +60,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 .row.me{outline:2px solid var(--accent);background:#22305f}
 .rank{width:30px;font-weight:800;color:var(--mute)}.row:nth-child(-n+5) .rank{color:var(--accent2)}
 .name{flex:1}.pts{font-weight:700}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:#0f1a36;border:1px solid var(--accent);padding:12px 18px;border-radius:14px;opacity:0;transition:.3s;max-width:90vw;z-index:9}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:#0f1a36;border:1px solid var(--accent);padding:12px 18px;border-radius:14px;opacity:0;transition:.3s;max-width:90vw;z-index:9;display:flex;align-items:center;justify-content:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 details{color:var(--mute);font-size:.88rem}summary{cursor:pointer;color:var(--text);font-weight:600}
 table{border-collapse:collapse;width:100%;margin-top:8px}td{padding:6px 4px;border-top:1px solid var(--line)}td:last-child{text-align:right;color:var(--text);font-weight:700}
@@ -73,6 +75,7 @@ input[name=title]{flex:0 0 auto}
 input[name=est]{width:100%}
 input[type=text],input[type=number],button,.task label{min-height:46px;font-size:16px}
 .task{flex-direction:column;align-items:stretch}
+.editrow{flex:0 0 auto;width:100%}
 .acts{width:100%}
 .acts button,.acts label{flex:1;text-align:center}
 .timer{flex:0 0 100%;text-align:left;font-size:1.3rem}
@@ -211,7 +214,7 @@ function cairoParts(ms){const p=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,yea
 function dayOf(ms){return cairoParts(ms)}
 function weekOf(ms){const d=new Date(dayOf(ms)+"T00:00:00Z");const dow=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-dow+3);const y=d.getUTCFullYear();const j=new Date(Date.UTC(y,0,4));const w=1+Math.round(((d-j)/864e5-3+((j.getUTCDay()+6)%7))/7);return y+"-W"+String(w).padStart(2,"0")}
 function accuracy(est,act){const r=act/est;return r>=.8&&r<=1.2?5:(r>=.5&&r<=1.5?2:0)}
-function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),3200)}
+function toast(t,action){const e=$("#toast");e.textContent=t;if(action){const b=document.createElement("button");b.type="button";b.className="ghost";b.style.cssText="margin-left:10px;padding:6px 12px;font-size:.8rem";b.textContent="Undo";b.addEventListener("click",()=>{e.classList.remove("show");action()});e.appendChild(b)}e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),action?8000:3200)}
 function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 
@@ -219,11 +222,30 @@ $("#add").addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   S.tasks.unshift({id:Date.now().toString(36),title:f.title.value.trim(),est:Number(f.est.value),status:"todo"});
   f.title.value="";save();render()});
 
-function act(id,a){const t=S.tasks.find(x=>x.id===id);if(!t)return;const now=Date.now();
+let editing=null,undoDel=null;
+function act(id,a){
+  if(a==="canceledit"){editing=null;render();return}
+  const t=S.tasks.find(x=>x.id===id);if(!t)return;const now=Date.now();
   if(a==="start"){t.status="doing";t.startedAt=now}
-  if(a==="del"){S.tasks=S.tasks.filter(x=>x!==t)}
+  if(a==="edit"){editing=t.id;render();return}
+  if(a==="saveedit"){saveEdit(t);return}
+  if(a==="del"){deleteTask(t);return}
   if(a==="done"){complete(t,now)}
   save();render()}
+function saveEdit(t){
+  const ti=$("#edTitle"),es=$("#edEst");
+  const title=ti?ti.value.trim():"";
+  if(!title){toast("A task needs a name.");return}
+  const est=es?Number(es.value):t.est;
+  if(t.status==="todo"&&!(est>=1&&est<=480)){toast("Estimate must be 1 to 480 minutes.");return}
+  t.title=title.slice(0,120);
+  if(t.status==="todo")t.est=Math.round(est);
+  editing=null;save();render();toast("Task updated.")}
+function deleteTask(t){
+  const at=S.tasks.indexOf(t);if(at<0)return;
+  undoDel={task:t,at};editing=null;
+  S.tasks=S.tasks.filter(x=>x!==t);save();render();
+  toast("Task deleted.",()=>{if(!undoDel)return;S.tasks.splice(Math.min(undoDel.at,S.tasks.length),0,undoDel.task);undoDel=null;save();render();toast("Task restored.")})}
 
 function complete(t,now){
   const secs=(now-t.startedAt)/1000;t.status="done";t.completedAt=now;t.actualMin=Math.max(secs/60,0.01);
@@ -260,14 +282,16 @@ function render(){
   $("#board").innerHTML=rows.map((r,i)=>`<div class="row${r.me?" me":""}"><span class="rank">${i+1}</span><span class="name">${r.n}</span><span class="pts">${r.p} pts</span></div>`).join("");
   $("#list").innerHTML=S.tasks.length?S.tasks.map(t=>{
     let st="",btn="";
-    if(t.status==="todo"){st=`<span class="pill">To do</span>Estimate ${t.est} min`;btn=`<button data-a="start" data-id="${t.id}">Start</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
-    if(t.status==="doing"){st=`<span class="pill run">In progress</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}">00:00</span><button class="good" data-a="done" data-id="${t.id}">Complete</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
+    if(editing===t.id)return `<div class="task ${t.status}"><div class="editrow"><input type="text" id="edTitle" maxlength="120" value="${esc(t.title)}" aria-label="Task name"><input type="number" id="edEst" min="1" max="480" value="${t.est}" aria-label="Estimate in minutes"${t.status==="todo"?"":" disabled"}></div><div class="acts"><button class="good" data-a="saveedit" data-id="${t.id}">Save</button><button class="ghost" data-a="canceledit">Cancel</button></div></div>`;
+    if(t.status==="todo"){st=`<span class="pill">To do</span>Estimate ${t.est} min`;btn=`<button data-a="start" data-id="${t.id}">Start</button><button class="ghost" data-a="edit" data-id="${t.id}">Edit</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
+    if(t.status==="doing"){st=`<span class="pill run">In progress</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}">00:00</span><button class="good" data-a="done" data-id="${t.id}">Complete</button><button class="ghost" data-a="edit" data-id="${t.id}">Edit</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
     if(t.status==="done"){st=`<span class="pill ${t.scored?"ok":"no"}">${t.scored?"+"+t.pts+" pts":"Not scored"}</span>Done in ${t.actualMin<1?Math.max(1,Math.round(t.actualMin*60))+" sec":t.actualMin.toFixed(1)+" min"} (estimate ${t.est} min)${t.proof?` · proof ${t.proof}`:""}${t.scored?`<br>${breakdown(t)}`:""}`;
       if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}"></label>`}
     return `<div class="task ${t.status}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">Nothing here yet.<br>Add a task above, press Start, do it, then press Complete to earn points.</div>`;
 }
 document.addEventListener("click",e=>{if(e.target.id==="reset"&&confirm("Clear all demo tasks and points?")){S=fresh();localStorage.removeItem(BKKEY);save();render();return}const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
 document.addEventListener("change",e=>{if(e.target.dataset.proof)proof(e.target.dataset.proof,e.target.files[0])});
+document.addEventListener("keydown",e=>{if(editing&&e.key==="Enter"&&(e.target.id==="edTitle"||e.target.id==="edEst")){e.preventDefault();const t=S.tasks.find(x=>x.id===editing);if(t)saveEdit(t)}});
 $("#exportBtn").addEventListener("click",exportBackup);
 $("#undoBtn").addEventListener("click",undoImport);
 $("#importFile").addEventListener("change",e=>{importFile(e.target.files[0]);e.target.value=""});
