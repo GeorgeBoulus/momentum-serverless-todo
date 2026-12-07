@@ -56,6 +56,13 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 .timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--warn);min-width:56px;text-align:right}
 .empty{color:var(--mute);text-align:center;padding:26px 12px;border:1px dashed var(--line);border-radius:14px;line-height:1.5}
 .row{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:12px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.day span{display:block;font-size:.7rem;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.day b{display:block;font-size:1.05rem;margin-top:2px;color:var(--mute)}
+.day.on b{color:var(--accent2)}
+.day.future{opacity:.45}
+.day.today{outline:2px solid var(--accent)}
 .row:nth-child(odd){background:#1a2340}
 .row.me{outline:2px solid var(--accent);background:#22305f}
 .rank{width:30px;font-weight:800;color:var(--mute)}.row:nth-child(-n+5) .rank{color:var(--accent2)}
@@ -103,6 +110,12 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
     <div class="stat"><b id="sDone">0</b><span>tasks done today</span><div class="bar"><div id="capBar"></div></div></div>
     <div class="stat"><b id="sRank">-</b><span>your weekly rank</span></div>
     <div class="stat"><b id="sStreak">0</b><span>day streak</span></div>
+  </div>
+
+  <div class="panel">
+    <h2>This week <span class="meta" id="weekDaysLabel"></span></h2>
+    <div class="days" id="days"></div>
+    <div class="meta" id="streakLine" style="margin-top:10px"></div>
   </div>
 
   <div class="panel">
@@ -269,12 +282,23 @@ function breakdown(t){const a=[BASE+" base"];if(t.acc)a.push("+"+t.acc+" estimat
 function streak(){let n=0;const set=new Set(S.days);let d=new Date(dayOf(Date.now())+"T00:00:00Z");
   if(!set.has(d.toISOString().slice(0,10)))d.setUTCDate(d.getUTCDate()-1);
   while(set.has(d.toISOString().slice(0,10))){n++;d.setUTCDate(d.getUTCDate()-1)}return n}
+function bestStreak(){const s=[...new Set(S.days)].sort();let best=0,run=0,prev=null;
+  for(const d of s){run=(prev&&(new Date(d)-new Date(prev))===864e5)?run+1:1;if(run>best)best=run;prev=d}return best}
+function weekDates(now){const base=new Date(dayOf(now)+"T00:00:00Z");const dow=(base.getUTCDay()+6)%7;const mon=new Date(base);
+  mon.setUTCDate(base.getUTCDate()-dow);return [...Array(7)].map((_,i)=>{const d=new Date(mon);d.setUTCDate(mon.getUTCDate()+i);return d.toISOString().slice(0,10)})}
 
 function render(){
   const now=Date.now(),day=dayOf(now),wk=weekOf(now),mine=S.scores[wk]||0;
   const today=S.tasks.filter(t=>t.scored&&dayOf(t.completedAt)===day).length;
   $("#sPts").textContent=mine;$("#sDone").textContent=today+" / "+CAP;$("#capBar").style.width=(today/CAP*100)+"%";$("#sStreak").textContent=streak();
   $("#week").textContent="· "+wk;
+  const wd=weekDates(now),perDay={};
+  S.tasks.forEach(t=>{if(t.scored&&t.completedAt){const k=dayOf(t.completedAt);perDay[k]=(perDay[k]||0)+1}});
+  $("#weekDaysLabel").textContent="· "+wk;
+  $("#days").innerHTML=wd.map(d=>{const n=perDay[d]||0,lab=new Date(d+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"});
+    return `<div class="day${n?" on":""}${d===day?" today":""}${d>day?" future":""}" title="${n} scored task${n===1?"":"s"}"><span>${lab}</span><b>${n||"·"}</b></div>`}).join("");
+  const active=wd.filter(d=>perDay[d]).length;
+  $("#streakLine").textContent=streak()+" day streak · best "+bestStreak()+" · "+active+" of 7 days active this week";
   $("#undoBtn").hidden=!localStorage.getItem(BKKEY);
   const rows=SAMPLE.map(([n,p])=>({n,p,me:false}));rows.push({n:"You",p:mine,me:true});
   rows.sort((a,b)=>b.p-a.p||(a.me?1:-1));
