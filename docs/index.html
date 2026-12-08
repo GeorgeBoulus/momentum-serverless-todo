@@ -63,6 +63,10 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 .day.on b{color:var(--accent2)}
 .day.future{opacity:.45}
 .day.today{outline:2px solid var(--accent)}
+.h2row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.07)}100%{transform:scale(1)}}
+.pop{animation:pop .55s ease-out;border-color:var(--accent2)}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}.day,.stat,.task,.toast{transition:none}}
 .row:nth-child(odd){background:#1a2340}
 .row.me{outline:2px solid var(--accent);background:#22305f}
 .rank{width:30px;font-weight:800;color:var(--mute)}.row:nth-child(-n+5) .rank{color:var(--accent2)}
@@ -129,7 +133,7 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
   </div>
 
   <div class="panel">
-    <h2>My tasks</h2>
+    <h2 class="h2row">My tasks<button class="ghost" id="soundBtn" type="button" aria-pressed="false" style="padding:6px 10px;font-size:.78rem">Sound: off</button></h2>
     <div id="list"></div>
   </div>
 
@@ -173,7 +177,7 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 
 <script>
 (()=>{
-const KEY="momentum-demo-v1", BKKEY=KEY+"-pre-import", TZ="Africa/Cairo";
+const KEY="momentum-demo-v1", BKKEY=KEY+"-pre-import", SNDKEY=KEY+"-sound", TZ="Africa/Cairo";
 // Demo: a task counts after 5 seconds of active time. The real design requires 2 minutes.
 const MIN_ACTIVE_S=5, CAP=10, BASE=10, PROOF=5, DAILY=3;
 const SAMPLE=[["Nour",58],["Karim",51],["Salma",44],["Omar",37],["Laila",29],["Youssef",21],["Mariam",14]];
@@ -229,6 +233,17 @@ function weekOf(ms){const d=new Date(dayOf(ms)+"T00:00:00Z");const dow=(d.getUTC
 function accuracy(est,act){const r=act/est;return r>=.8&&r<=1.2?5:(r>=.5&&r<=1.5?2:0)}
 function toast(t,action){const e=$("#toast");e.textContent=t;if(action){const b=document.createElement("button");b.type="button";b.className="ghost";b.style.cssText="margin-left:10px;padding:6px 12px;font-size:.8rem";b.textContent="Undo";b.addEventListener("click",()=>{e.classList.remove("show");action()});e.appendChild(b)}e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),action?8000:3200)}
 function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+const soundOn=()=>localStorage.getItem(SNDKEY)==="on";
+function beep(){if(!soundOn())return;
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ac=new AC(),o=ac.createOscillator(),g=ac.createGain();
+  o.type="sine";o.frequency.setValueAtTime(660,ac.currentTime);o.frequency.exponentialRampToValueAtTime(990,ac.currentTime+0.12);
+  g.gain.setValueAtTime(0.06,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.3);
+  o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+0.32);setTimeout(()=>ac.close(),700)}catch(e){}}
+function celebrate(){const el=$("#sPts").closest(".stat");
+  if(el){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");setTimeout(()=>el.classList.remove("pop"),650)}
+  beep()}
+function setSound(on){localStorage.setItem(SNDKEY,on?"on":"off");const b=$("#soundBtn");
+  if(b){b.textContent="Sound: "+(on?"on":"off");b.setAttribute("aria-pressed",on?"true":"false")}}
 function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 
 $("#add").addEventListener("submit",e=>{e.preventDefault();const f=e.target;
@@ -265,17 +280,17 @@ function complete(t,now){
   const day=dayOf(now),wk=weekOf(now);
   const doneToday=S.tasks.filter(x=>x.status==="done"&&x!==t&&x.scored&&dayOf(x.completedAt)===day).length;
   t.scored=secs>=MIN_ACTIVE_S&&doneToday<CAP;
-  if(!t.scored){t.pts=0;toast(secs<MIN_ACTIVE_S?"Too quick to count. Do the task first.":"Daily cap reached (10 scored tasks).");return}
+  if(!t.scored){t.pts=0;toast(secs<MIN_ACTIVE_S?"Too quick to count. Stay with the task a little longer, then press Complete.":"That is 10 scored tasks today, the daily cap. Tasks after that are saved but not scored.");return}
   const acc=accuracy(t.est,t.actualMin);t.acc=acc;let p=BASE+acc;
   if(!S.days.includes(day)){S.days.push(day);p+=DAILY;t.dailyBonus=true}
   t.pts=p;S.scores[wk]=(S.scores[wk]||0)+p;
-  toast("+"+p+" points"+(t.dailyBonus?" (includes first-of-the-day bonus)":""));
+  toast("+"+p+" points · "+breakdown(t));celebrate();
 }
 
 function proof(id,file){const t=S.tasks.find(x=>x.id===id);if(!t||!file)return;
   const ok=file.type==="image/jpeg"&&file.size>=1024&&file.size<=5*1024*1024;
-  if(!ok){t.proof="rejected";toast("Proof rejected. Use a JPEG between 1 KB and 5 MB.")}
-  else{t.proof="approved";if(t.scored){t.pts+=PROOF;t.proofPts=PROOF;S.scores[weekOf(t.completedAt)]+=PROOF;toast("Proof approved, +5 points")}else toast("Proof approved, but this task was not scored")}
+  if(!ok){t.proof="rejected";toast("Proof must be a JPEG between 1 KB and 5 MB. Nothing was added.")}
+  else{t.proof="approved";if(t.scored){t.pts+=PROOF;t.proofPts=PROOF;S.scores[weekOf(t.completedAt)]+=PROOF;toast("Proof approved, +5 points.");celebrate()}else toast("Proof saved. This task was not scored, so it adds no points.")}
   save();render()}
 
 function breakdown(t){const a=[BASE+" base"];if(t.acc)a.push("+"+t.acc+" estimate accuracy");if(t.dailyBonus)a.push("+"+DAILY+" first of the day");if(t.proofPts)a.push("+"+t.proofPts+" proof");return a.join(" ");}
@@ -318,6 +333,8 @@ document.addEventListener("change",e=>{if(e.target.dataset.proof)proof(e.target.
 document.addEventListener("keydown",e=>{if(editing&&e.key==="Enter"&&(e.target.id==="edTitle"||e.target.id==="edEst")){e.preventDefault();const t=S.tasks.find(x=>x.id===editing);if(t)saveEdit(t)}});
 $("#exportBtn").addEventListener("click",exportBackup);
 $("#undoBtn").addEventListener("click",undoImport);
+$("#soundBtn").addEventListener("click",()=>setSound(!soundOn()));
+setSound(soundOn());
 $("#importFile").addEventListener("change",e=>{importFile(e.target.files[0]);e.target.value=""});
 setInterval(()=>document.querySelectorAll(".timer").forEach(t=>t.textContent=fmt((Date.now()-Number(t.dataset.since))/1000)),500);
 render();
