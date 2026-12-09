@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Momentum">
 <style>
-:root{--bg:#0e1424;--card:#171f36;--card2:#1e2845;--line:#2a3558;--text:#eef2ff;--mute:#9aa6c9;--accent:#6c8cff;--accent2:#35e0b0;--warn:#ffb454;--bad:#ff6b81}
+:root{--bg:#0e1424;--card:#171f36;--card2:#1e2845;--line:#2a3558;--text:#eef2ff;--mute:#a3aecd;--accent:#6c8cff;--accent2:#35e0b0;--warn:#ffb454;--bad:#ff6b81}
 *{box-sizing:border-box}
 body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#25336b 0,transparent 60%),var(--bg);color:var(--text);min-height:100vh}
 .wrap{max-width:880px;margin:0 auto;padding:20px 16px 60px}
@@ -61,12 +61,13 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 .day span{display:block;font-size:.7rem;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .day b{display:block;font-size:1.05rem;margin-top:2px;color:var(--mute)}
 .day.on b{color:var(--accent2)}
-.day.future{opacity:.45}
+.day.future{background:#141c33;border-color:#232d4a}
 .day.today{outline:2px solid var(--accent)}
 .h2row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.07)}100%{transform:scale(1)}}
 .pop{animation:pop .55s ease-out;border-color:var(--accent2)}
-@media (prefers-reduced-motion:reduce){.pop{animation:none}.day,.stat,.task,.toast{transition:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .row:nth-child(odd){background:#1a2340}
 .row.me{outline:2px solid var(--accent);background:#22305f}
 .rank{width:30px;font-weight:800;color:var(--mute)}.row:nth-child(-n+5) .rank{color:var(--accent2)}
@@ -125,8 +126,10 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
   <div class="panel">
     <h2>New task</h2>
     <form id="add">
-      <input type="text" name="title" placeholder="What will you do?" maxlength="120" required>
-      <input type="number" name="est" min="1" max="480" value="25" aria-label="Estimate in minutes" required>
+      <label class="sr-only" for="taskTitle">Task name</label>
+      <input type="text" id="taskTitle" name="title" placeholder="What will you do?" maxlength="120" required>
+      <label class="sr-only" for="taskEst">Estimate in minutes</label>
+      <input type="number" id="taskEst" name="est" min="1" max="480" value="25" required>
       <button type="submit">Add task</button>
     </form>
     <div class="meta" style="margin-top:8px">Estimate is in minutes. It locks when you press Start.</div>
@@ -173,7 +176,7 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
     <a href="https://github.com/GeorgeBoulus/momentum-serverless-todo">Source and architecture on GitHub</a> · Built by George Boulus<br><button class="ghost" id="reset" type="button" style="margin-top:10px;padding:7px 12px;font-size:.8rem">Reset demo data</button>
   </footer>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (()=>{
@@ -251,11 +254,12 @@ $("#add").addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   f.title.value="";save();render()});
 
 let editing=null,undoDel=null;
+function focusEdit(id){const b=document.querySelector(`[data-task="${id}"] button[data-a="edit"]`);if(b)b.focus()}
 function act(id,a){
-  if(a==="canceledit"){editing=null;render();return}
+  if(a==="canceledit"){editing=null;render();focusEdit(id);return}
   const t=S.tasks.find(x=>x.id===id);if(!t)return;const now=Date.now();
   if(a==="start"){t.status="doing";t.startedAt=now}
-  if(a==="edit"){editing=t.id;render();return}
+  if(a==="edit"){editing=t.id;render();const ti=$("#edTitle");if(ti)ti.focus();return}
   if(a==="saveedit"){saveEdit(t);return}
   if(a==="del"){deleteTask(t);return}
   if(a==="done"){complete(t,now)}
@@ -268,7 +272,7 @@ function saveEdit(t){
   if(t.status==="todo"&&!(est>=1&&est<=480)){toast("Estimate must be 1 to 480 minutes.");return}
   t.title=title.slice(0,120);
   if(t.status==="todo")t.est=Math.round(est);
-  editing=null;save();render();toast("Task updated.")}
+  editing=null;save();render();toast("Task updated.");focusEdit(t.id)}
 function deleteTask(t){
   const at=S.tasks.indexOf(t);if(at<0)return;
   undoDel={task:t,at};editing=null;
@@ -321,16 +325,17 @@ function render(){
   $("#board").innerHTML=rows.map((r,i)=>`<div class="row${r.me?" me":""}"><span class="rank">${i+1}</span><span class="name">${r.n}</span><span class="pts">${r.p} pts</span></div>`).join("");
   $("#list").innerHTML=S.tasks.length?S.tasks.map(t=>{
     let st="",btn="";
-    if(editing===t.id)return `<div class="task ${t.status}"><div class="editrow"><input type="text" id="edTitle" maxlength="120" value="${esc(t.title)}" aria-label="Task name"><input type="number" id="edEst" min="1" max="480" value="${t.est}" aria-label="Estimate in minutes"${t.status==="todo"?"":" disabled"}></div><div class="acts"><button class="good" data-a="saveedit" data-id="${t.id}">Save</button><button class="ghost" data-a="canceledit">Cancel</button></div></div>`;
-    if(t.status==="todo"){st=`<span class="pill">To do</span>Estimate ${t.est} min`;btn=`<button data-a="start" data-id="${t.id}">Start</button><button class="ghost" data-a="edit" data-id="${t.id}">Edit</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
-    if(t.status==="doing"){st=`<span class="pill run">In progress</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}">00:00</span><button class="good" data-a="done" data-id="${t.id}">Complete</button><button class="ghost" data-a="edit" data-id="${t.id}">Edit</button><button class="ghost" data-a="del" data-id="${t.id}">Delete</button>`}
+    if(editing===t.id)return `<div class="task ${t.status}" data-task="${t.id}"><div class="editrow"><input type="text" id="edTitle" maxlength="120" value="${esc(t.title)}" aria-label="Task name"><input type="number" id="edEst" min="1" max="480" value="${t.est}" aria-label="Estimate in minutes"${t.status==="todo"?"":" disabled"}></div><div class="acts"><button class="good" data-a="saveedit" data-id="${t.id}">Save</button><button class="ghost" data-a="canceledit" data-id="${t.id}">Cancel</button></div></div>`;
+    if(t.status==="todo"){st=`<span class="pill">To do</span>Estimate ${t.est} min`;btn=`<button data-a="start" data-id="${t.id}" aria-label="Start: ${esc(t.title)}">Start</button><button class="ghost" data-a="edit" data-id="${t.id}" aria-label="Edit: ${esc(t.title)}">Edit</button><button class="ghost" data-a="del" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button>`}
+    if(t.status==="doing"){st=`<span class="pill run">In progress</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}" aria-hidden="true">00:00</span><button class="good" data-a="done" data-id="${t.id}" aria-label="Complete: ${esc(t.title)}">Complete</button><button class="ghost" data-a="edit" data-id="${t.id}" aria-label="Edit: ${esc(t.title)}">Edit</button><button class="ghost" data-a="del" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button>`}
     if(t.status==="done"){st=`<span class="pill ${t.scored?"ok":"no"}">${t.scored?"+"+t.pts+" pts":"Not scored"}</span>Done in ${t.actualMin<1?Math.max(1,Math.round(t.actualMin*60))+" sec":t.actualMin.toFixed(1)+" min"} (estimate ${t.est} min)${t.proof?` · proof ${t.proof}`:""}${t.scored?`<br>${breakdown(t)}`:""}`;
-      if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}"></label>`}
-    return `<div class="task ${t.status}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">Nothing here yet.<br>Add a task above, press Start, do it, then press Complete to earn points.</div>`;
+      if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}" aria-label="Add proof photo for ${esc(t.title)}"></label>`}
+    return `<div class="task ${t.status}" data-task="${t.id}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">Nothing here yet.<br>Add a task above, press Start, do it, then press Complete to earn points.</div>`;
 }
 document.addEventListener("click",e=>{if(e.target.id==="reset"&&confirm("Clear all demo tasks and points?")){S=fresh();localStorage.removeItem(BKKEY);save();render();return}const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
 document.addEventListener("change",e=>{if(e.target.dataset.proof)proof(e.target.dataset.proof,e.target.files[0])});
-document.addEventListener("keydown",e=>{if(editing&&e.key==="Enter"&&(e.target.id==="edTitle"||e.target.id==="edEst")){e.preventDefault();const t=S.tasks.find(x=>x.id===editing);if(t)saveEdit(t)}});
+document.addEventListener("keydown",e=>{if(!editing)return;if(e.key==="Enter"&&(e.target.id==="edTitle"||e.target.id==="edEst")){e.preventDefault();const t=S.tasks.find(x=>x.id===editing);if(t)saveEdit(t)}
+  if(e.key==="Escape"){e.preventDefault();const id=editing;editing=null;render();focusEdit(id)}});
 $("#exportBtn").addEventListener("click",exportBackup);
 $("#undoBtn").addEventListener("click",undoImport);
 $("#soundBtn").addEventListener("click",()=>setSound(!soundOn()));
