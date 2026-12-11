@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum scoring tests</title>
+<style>
+:root{--bg:#0e1424;--card:#171f36;--card2:#1e2845;--line:#2a3558;--text:#eef2ff;--mute:#a3aecd;--accent2:#35e0b0;--bad:#ff6b81}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 60px;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:1.4rem;margin:0 0 6px}
+.meta{color:var(--mute);font-size:.9rem;margin:0 0 18px}
+#summary{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:700;margin-bottom:16px}
+#summary.ok{border-color:var(--accent2);color:var(--accent2)}
+#summary.bad{border-color:var(--bad);color:var(--bad)}
+ol{list-style:none;padding:0;margin:0}
+li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+li b{display:block}
+li.pass{border-left:4px solid var(--accent2)}
+li.fail{border-left:4px solid var(--bad)}
+li span{color:var(--mute);font-size:.85rem;word-break:break-word}
+iframe{width:100%;height:520px;border:1px solid var(--line);border-radius:14px;margin-top:22px;background:#0b1020}
+footer{color:var(--mute);font-size:.82rem;margin-top:22px}
+a{color:#6c8cff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Momentum scoring tests</h1>
+  <p class="meta">These check the demo's scoring rules in a real browser, by driving the app itself in the frame below.
+  Your saved demo tasks are put back when the run finishes, so nothing of yours is lost.</p>
+  <div id="summary">Running…</div>
+  <ol id="results"></ol>
+  <iframe id="app" title="Momentum demo under test"></iframe>
+  <footer>Open this page next to the demo: <code>/tests/scoring.test.html</code> looks for the app at <code>../</code>.
+  If your copy lives somewhere else, add <code>?app=../docs/index.html</code> with the path to the app.</footer>
+</div>
+<script>
+(()=>{
+const KEY="momentum-demo-v1", MIN=60000;
+const app=new URLSearchParams(location.search).get("app")||"../";
+const frame=document.getElementById("app"), list=document.getElementById("results"), sum=document.getElementById("summary");
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const dayOf=ms=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ms));
+const saved={};[KEY,KEY+"-pre-import",KEY+"-sound"].forEach(k=>saved[k]=localStorage.getItem(k));
+
+const setState=s=>localStorage.setItem(KEY,JSON.stringify(s));
+const getState=()=>JSON.parse(localStorage.getItem(KEY)||'{"tasks":[],"scores":{},"days":[]}');
+const doing=(base,est,minutes,id)=>({id:id||"t",title:"Test task",est,status:"doing",startedAt:base-minutes*MIN});
+const oldTask=(base,id,pts,mins)=>({id,title:"Earlier task",est:10,status:"done",startedAt:base-mins*MIN-2000,completedAt:base-mins*MIN,actualMin:mins,scored:true,pts});
+
+function loadApp(){
+  return new Promise(res=>{frame.onload=()=>res();frame.src=app+(app.includes("?")?"&":"?")+"t="+Date.now()});
+}
+
+async function run(name,build,expect,read){
+  await loadApp();
+  await sleep(60);
+  const base=frame.contentWindow.Date.now();
+  const state=build(base);
+  setState(state);
+  await loadApp();
+  await sleep(120);
+  const d=frame.contentDocument;
+  const card=d&&d.querySelector("#list .task");
+  const done=card&&card.querySelector('button[data-a="done"]');
+  if(!done)return{name,pass:false,detail:"could not find the Complete button in the app"};
+  done.click();
+  await sleep(200);
+  const st=getState();
+  const t=st.tasks.find(x=>x.id===state.tasks[0].id)||{};
+  const got=read?read(st,t,d):{pts:t.pts,scored:t.scored};
+  const pass=Object.keys(expect).every(k=>expect[k]===got[k]);
+  return{name,pass,detail:"got "+JSON.stringify(got)+", expected "+JSON.stringify(expect)};
+}
+
+const tests=[
+  {name:"Wrong estimate earns the base 10 points only",
+   build:b=>({tasks:[doing(b,10,30)],scores:{},days:[dayOf(b)]}),
+   expect:{pts:10,scored:true}},
+  {name:"Estimate within 20% adds 5",
+   build:b=>({tasks:[doing(b,10,10.2)],scores:{},days:[dayOf(b)]}),
+   expect:{pts:15,scored:true}},
+  {name:"Estimate within 50% adds 2",
+   build:b=>({tasks:[doing(b,10,14)],scores:{},days:[dayOf(b)]}),
+   expect:{pts:12,scored:true}},
+  {name:"First scored task of the day adds 3",
+   build:b=>({tasks:[doing(b,10,30)],scores:{},days:[]}),
+   expect:{pts:13,scored:true}},
+  {name:"Five seconds of work is enough to count",
+   build:b=>({tasks:[doing(b,10,5.2/60)],scores:{},days:[dayOf(b)]}),
+   expect:{pts:10,scored:true}},
+  {name:"Under five seconds does not score",
+   build:b=>({tasks:[doing(b,10,3/60)],scores:{},days:[dayOf(b)]}),
+   expect:{pts:0,scored:false}},
+  {name:"An eleventh task in a day is saved but not scored",
+   build:b=>({tasks:[doing(b,10,30),...Array.from({length:10},(_,i)=>oldTask(b,"o"+i,10,12))],scores:{},days:[dayOf(b)]}),
+   expect:{pts:0,scored:false}},
+  {name:"Points land in this week's total and in the points card",
+   build:b=>({tasks:[doing(b,10,10.2)],scores:{},days:[dayOf(b)]}),
+   expect:{stat:15,bucket:15},
+   read:(st,t,d)=>{const wk=d.getElementById("week").textContent.replace("·","").trim();return{stat:Number(d.getElementById("sPts").textContent),bucket:st.scores[wk]}}}
+];
+
+(async()=>{
+  const out=[];
+  for(const t of tests){
+    try{out.push(await run(t.name,t.build,t.expect,t.read))}
+    catch(e){out.push({name:t.name,pass:false,detail:"error: "+e.message})}
+  }
+  list.innerHTML=out.map(r=>`<li class="${r.pass?"pass":"fail"}"><b>${r.pass?"Pass":"Fail"} · ${r.name}</b><span>${r.detail}</span></li>`).join("");
+  const passed=out.filter(r=>r.pass).length;
+  sum.textContent=passed+" of "+out.length+" tests passed";
+  sum.className=passed===out.length?"ok":"bad";
+  document.title=(passed===out.length?"PASS":"FAIL")+" "+passed+"/"+out.length;
+  Object.keys(saved).forEach(k=>{if(saved[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,saved[k])});
+})();
+})();
+</script>
+</body>
+</html>
