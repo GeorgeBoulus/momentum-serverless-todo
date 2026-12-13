@@ -122,6 +122,11 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
     <p>Start a task, finish it, and earn points. The closer your estimate is to the real time, the more you score.</p>
   </div>
 
+  <div class="panel" id="installPanel" hidden>
+    <h2 class="h2row">Put Momentum on your phone<button class="ghost" id="installHide" type="button" style="padding:6px 10px;font-size:.78rem;white-space:nowrap">Got it</button></h2>
+    <p class="meta" id="installText" style="margin:0"></p>
+  </div>
+
   <div class="stats">
     <div class="stat"><b id="sPts">0</b><span>points this week</span></div>
     <div class="stat"><b id="sDone">0</b><span>tasks done today</span><div class="bar"><div id="capBar"></div></div></div>
@@ -192,7 +197,7 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 
 <script>
 (()=>{
-const KEY="momentum-demo-v1", BKKEY=KEY+"-pre-import", SNDKEY=KEY+"-sound", THEMEKEY=KEY+"-theme", TZ="Africa/Cairo";
+const KEY="momentum-demo-v1", BKKEY=KEY+"-pre-import", SNDKEY=KEY+"-sound", THEMEKEY=KEY+"-theme", HINTKEY=KEY+"-install-hint", TZ="Africa/Cairo";
 // Demo: a task counts after 5 seconds of active time. The real design requires 2 minutes.
 const MIN_ACTIVE_S=5, CAP=10, BASE=10, PROOF=5, DAILY=3;
 const SAMPLE=[["Nour",58],["Karim",51],["Salma",44],["Omar",37],["Laila",29],["Youssef",21],["Mariam",14]];
@@ -259,6 +264,15 @@ function celebrate(){const el=$("#sPts").closest(".stat");
   beep()}
 function setSound(on){localStorage.setItem(SNDKEY,on?"on":"off");const b=$("#soundBtn");
   if(b){b.textContent="Sound: "+(on?"on":"off");b.setAttribute("aria-pressed",on?"true":"false")}}
+function showInstallHint(){
+  const p=$("#installPanel"),t=$("#installText");if(!p||!t)return;
+  const installed=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  if(installed||localStorage.getItem(HINTKEY)==="hidden"||!matchMedia("(max-width: 700px)").matches){p.hidden=true;return}
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  t.textContent=ios
+    ?"In Safari, tap the Share button, then Add to Home Screen. It then opens like an app and works offline."
+    :"Open the browser menu and choose Install app, or Add to Home screen. It then opens like an app and works offline.";
+  p.hidden=false}
 const themeNow=()=>localStorage.getItem(THEMEKEY)==="light"?"light":"dark";
 function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem(THEMEKEY,t);
   const b=$("#themeBtn");if(b){b.textContent="Theme: "+(t==="light"?"light":"dark");b.setAttribute("aria-pressed",t==="light"?"true":"false")}
@@ -356,8 +370,10 @@ $("#exportBtn").addEventListener("click",exportBackup);
 $("#undoBtn").addEventListener("click",undoImport);
 $("#soundBtn").addEventListener("click",()=>setSound(!soundOn()));
 $("#themeBtn").addEventListener("click",()=>setTheme(themeNow()==="light"?"dark":"light"));
+$("#installHide").addEventListener("click",()=>{localStorage.setItem(HINTKEY,"hidden");$("#installPanel").hidden=true});
 setSound(soundOn());
 setTheme(themeNow());
+showInstallHint();
 $("#importFile").addEventListener("change",e=>{importFile(e.target.files[0]);e.target.value=""});
 setInterval(()=>document.querySelectorAll(".timer").forEach(t=>t.textContent=fmt((Date.now()-Number(t.dataset.since))/1000)),500);
 render();
