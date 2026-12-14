@@ -1,8 +1,8 @@
 /* Momentum demo service worker.
-   The page is network-first, so a new version shows up the next time you open the app with a connection,
-   and the saved copy is used when you are offline. Icons and the manifest rarely change, so they are
-   served from the cache and refreshed in the background. */
-const CACHE = "momentum-pwa-v2";
+   The page is fetched from the network on every open, skipping the browser's HTTP cache, so a new
+   version shows up straight away; the saved copy is used when there is no connection.
+   Icons and the manifest rarely change, so they come from the cache and are refreshed in the background. */
+const CACHE = "momentum-pwa-v3";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -34,7 +34,7 @@ self.addEventListener("fetch", (e) => {
 
   if (isPage(e.request, url)) {
     e.respondWith(
-      fetch(e.request)
+      fetch(e.request, { cache: "no-store" })
         .then((resp) => save("./index.html", resp))
         .catch(() => caches.match("./index.html").then((c) => c || caches.match("./")))
     );
