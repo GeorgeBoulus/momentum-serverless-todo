@@ -6,13 +6,40 @@
 
 **Try it:** [live demo in the browser](https://georgeboulus.github.io/momentum-serverless-todo/). It runs the scoring rules from this design on the visitor's device. The AWS backend itself is a design and is not deployed.
 
-Momentum is a to-do application that rewards **consistency and honesty**, not just volume. Users complete tasks, optionally attach a proof photo, earn points, and compete on a weekly leaderboard. The top 5 each week receive rewards. The whole backend is serverless and built around the services listed in the Project 3 brief, plus a few extensions that solve real problems of a competitive app (cheating, privacy, weekly automation).
+Momentum is a to-do application that rewards **consistency and honesty**, not just volume. Users complete tasks, optionally attach a proof photo, earn points, and compete on a weekly leaderboard. In the full design the top 5 each week receive rewards. The whole backend is serverless and built around the services listed in the Project 3 brief, plus a few extensions that solve real problems of a competitive app (cheating, privacy, weekly automation).
 
 > **Project status:** this repository documents the **solution architecture design**. The infrastructure is not deployed, and a live deployment is optional for this program. The code in `src/` is a reference implementation that shows how each function would work. Its logic is covered by offline unit tests (`tests/`, standard library only, boto3 replaced by small stand-ins), and the React frontend in `frontend/` builds and was exercised against a mock API. Nothing has been run against a live AWS account.
 
+## Try it right now (no account needed)
+
+**[Open the live demo](https://georgeboulus.github.io/momentum-serverless-todo/)** in any modern browser, on a phone or on a desktop.
+
+What works in the demo today:
+
+- add a task with a time estimate, start it, complete it;
+- the scoring rules from this design: +10 for finishing, +5 when the estimate was within 20% (or +2 within 50%), +3 for the first scored task of the day, +5 for an approved proof photo, a cap of 10 scored tasks a day, and a 5-second minimum instead of the designed 2 minutes so the demo is quick to try;
+- rename a task or change its estimate before you start it, and undo a delete;
+- a week strip with your current streak, your best streak and the days you were active;
+- a light and a dark theme, and an optional completion sound that is off until you turn it on;
+- export a backup file of your tasks and points, import one back, and undo an import;
+- keyboard and screen-reader support, and reduced motion respected.
+
+**Put it on your phone.** Open the link on the phone, then:
+
+- iPhone (Safari): tap **Share**, then **Add to Home Screen**.
+- Android (Chrome): open the browser menu, then **Install app** (or **Add to Home screen**).
+
+It then opens without the browser bars and keeps working with no connection.
+
+**What the demo is not.** There are no accounts and no sync between devices: everything is saved in that one browser, and clearing site data deletes it. The other names on the leaderboard are made-up sample data and there are no prizes. Those parts need the AWS backend described below, which is a design and is not deployed.
+
+The demo is one file, [`docs/index.html`](docs/index.html), served by GitHub Pages. Its scoring rules are checked by [`tests/scoring.test.html`](tests/scoring.test.html), which drives the real page in a frame: serve a copy of the repo with any static server (`python3 -m http.server`) and open `/tests/scoring.test.html?app=../docs/index.html`.
+
+---
+
 ![Solution architecture](architecture.png)
 
-**Where things are:** design and diagram in this README (sections 2 to 14), reference Lambda code in `src/`, API spec in `docs/openapi.yaml`, offline unit tests in `tests/`, a React frontend in `frontend/`. Nothing is deployed.
+**Where things are:** the live browser demo in `docs/` (one page plus its manifest, icons and service worker), design and diagram in this README (sections 2 to 14), reference Lambda code in `src/`, API spec in `docs/openapi.yaml`, offline unit tests and the demo's scoring test page in `tests/`, a React frontend in `frontend/`. The AWS backend is not deployed.
 
 ---
 
