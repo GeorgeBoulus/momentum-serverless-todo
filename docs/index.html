@@ -73,6 +73,10 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 .day.future{background:var(--futurebg);border-color:var(--futureline)}
 .day.today{outline:2px solid var(--accent)}
 .h2row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.filters{margin:0 0 10px}
+.chip{background:var(--card2);color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:7px 12px;font-size:.8rem;font-weight:600}
+.filters .chip{flex:0 0 auto;white-space:nowrap}
+.chip.on{background:var(--pillbg);color:var(--text);border-color:var(--accent)}
 @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.07)}100%{transform:scale(1)}}
 .pop{animation:pop .55s ease-out;border-color:var(--accent2)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -154,6 +158,12 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 
   <div class="panel">
     <h2 class="h2row">My tasks<button class="ghost" id="soundBtn" type="button" aria-pressed="false" style="padding:6px 10px;font-size:.78rem">Sound: off</button></h2>
+    <div class="acts filters" id="filters" role="group" aria-label="Show tasks">
+      <button type="button" class="chip on" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="chip" data-filter="todo" aria-pressed="false">To do</button>
+      <button type="button" class="chip" data-filter="doing" aria-pressed="false">In progress</button>
+      <button type="button" class="chip" data-filter="done" aria-pressed="false">Done</button>
+    </div>
     <div id="list"></div>
   </div>
 
@@ -283,7 +293,9 @@ $("#add").addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   S.tasks.unshift({id:Date.now().toString(36),title:f.title.value.trim(),est:Number(f.est.value),status:"todo"});
   f.title.value="";save();render()});
 
-let editing=null,undoDel=null;
+let editing=null,undoDel=null,filter="all";
+const FILTERS={all:()=>true,todo:t=>t.status==="todo",doing:t=>t.status==="doing",done:t=>t.status==="done"};
+const FILTER_LABEL={all:"tasks",todo:"to-do tasks",doing:"tasks in progress",done:"finished tasks"};
 function focusEdit(id){const b=document.querySelector(`[data-task="${id}"] button[data-a="edit"]`);if(b)b.focus()}
 function act(id,a){
   if(a==="canceledit"){editing=null;render();focusEdit(id);return}
@@ -353,7 +365,9 @@ function render(){
   rows.sort((a,b)=>b.p-a.p||(a.me?1:-1));
   const rk=rows.findIndex(r=>r.me)+1;$("#sRank").textContent=mine?"#"+rk:"-";
   $("#board").innerHTML=rows.map((r,i)=>`<div class="row${r.me?" me":""}"><span class="rank">${i+1}</span><span class="name">${r.n}</span><span class="pts">${r.p} pts</span></div>`).join("");
-  $("#list").innerHTML=S.tasks.length?S.tasks.map(t=>{
+  document.querySelectorAll("#filters .chip").forEach(b=>{const on=b.dataset.filter===filter;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
+  const shown=S.tasks.filter(FILTERS[filter]);
+  $("#list").innerHTML=S.tasks.length?shown.map(t=>{
     let st="",btn="";
     if(editing===t.id)return `<div class="task ${t.status}" data-task="${t.id}"><div class="editrow"><input type="text" id="edTitle" maxlength="120" value="${esc(t.title)}" aria-label="Task name"><input type="number" id="edEst" min="1" max="480" value="${t.est}" aria-label="Estimate in minutes"${t.status==="todo"?"":" disabled"}></div><div class="acts"><button class="good" data-a="saveedit" data-id="${t.id}">Save</button><button class="ghost" data-a="canceledit" data-id="${t.id}">Cancel</button></div></div>`;
     if(t.status==="todo"){st=`<span class="pill">To do</span>Estimate ${t.est} min`;btn=`<button data-a="start" data-id="${t.id}" aria-label="Start: ${esc(t.title)}">Start</button><button class="ghost" data-a="edit" data-id="${t.id}" aria-label="Edit: ${esc(t.title)}">Edit</button><button class="ghost" data-a="del" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button>`}
@@ -361,8 +375,9 @@ function render(){
     if(t.status==="done"){st=`<span class="pill ${t.scored?"ok":"no"}">${t.scored?"+"+t.pts+" pts":"Not scored"}</span>Done in ${t.actualMin<1?Math.max(1,Math.round(t.actualMin*60))+" sec":t.actualMin.toFixed(1)+" min"} (estimate ${t.est} min)${t.proof?` · proof ${t.proof}`:""}${t.scored?`<br>${breakdown(t)}`:""}`;
       if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}" aria-label="Add proof photo for ${esc(t.title)}"></label>`}
     return `<div class="task ${t.status}" data-task="${t.id}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">Nothing here yet.<br>Add a task above, press Start, do it, then press Complete to earn points.</div>`;
+  if(S.tasks.length&&!shown.length)$("#list").innerHTML=`<div class="empty">No ${FILTER_LABEL[filter]} right now.<br>Pick another filter to see the rest.</div>`;
 }
-document.addEventListener("click",e=>{if(e.target.id==="reset"&&confirm("Clear all demo tasks and points?")){S=fresh();localStorage.removeItem(BKKEY);save();render();return}const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
+document.addEventListener("click",e=>{if(e.target.id==="reset"&&confirm("Clear all demo tasks and points?")){S=fresh();localStorage.removeItem(BKKEY);save();render();return}const f=e.target.closest("button[data-filter]");if(f){filter=f.dataset.filter;render();return}const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
 document.addEventListener("change",e=>{if(e.target.dataset.proof)proof(e.target.dataset.proof,e.target.files[0])});
 document.addEventListener("keydown",e=>{if(!editing)return;if(e.key==="Enter"&&(e.target.id==="edTitle"||e.target.id==="edEst")){e.preventDefault();const t=S.tasks.find(x=>x.id===editing);if(t)saveEdit(t)}
   if(e.key==="Escape"){e.preventDefault();const id=editing;editing=null;render();focusEdit(id)}});
