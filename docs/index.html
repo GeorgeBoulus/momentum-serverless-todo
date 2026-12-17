@@ -76,6 +76,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 .filters{margin:0 0 10px}
 .chip{background:var(--card2);color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:7px 12px;font-size:.8rem;font-weight:600}
 .filters .chip{flex:0 0 auto;white-space:nowrap}
+.chip .n{opacity:.7;font-variant-numeric:tabular-nums;margin-left:2px}
 .chip.on{background:var(--pillbg);color:var(--text);border-color:var(--accent)}
 @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.07)}100%{transform:scale(1)}}
 .pop{animation:pop .55s ease-out;border-color:var(--accent2)}
@@ -107,7 +108,7 @@ input[type=text],input[type=number],button,.task label{min-height:46px;font-size
 .row{padding:12px 10px}
 .toast{bottom:16px;width:calc(100vw - 24px);text-align:center}
 }
-@media (max-width:480px){.acts.stack{flex-direction:column;align-items:stretch}.acts.stack>*{flex:1 1 auto;width:100%}}
+@media (max-width:480px){.acts.stack{flex-direction:column;align-items:stretch}.acts.stack>*{flex:1 1 auto;width:100%}.filters .chip{font-size:.85rem;min-height:40px;padding:6px 10px}}
 @media (max-width:360px){.hero h1{font-size:1.45rem}.stat b{font-size:1.3rem}}
 html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 </style>
@@ -159,10 +160,10 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
   <div class="panel">
     <h2 class="h2row">My tasks<button class="ghost" id="soundBtn" type="button" aria-pressed="false" style="padding:6px 10px;font-size:.78rem">Sound: off</button></h2>
     <div class="acts filters" id="filters" role="group" aria-label="Show tasks">
-      <button type="button" class="chip on" data-filter="all" aria-pressed="true">All</button>
-      <button type="button" class="chip" data-filter="todo" aria-pressed="false">To do</button>
-      <button type="button" class="chip" data-filter="doing" aria-pressed="false">In progress</button>
-      <button type="button" class="chip" data-filter="done" aria-pressed="false">Done</button>
+      <button type="button" class="chip on" data-filter="all" aria-pressed="true">All <span class="n">0</span></button>
+      <button type="button" class="chip" data-filter="todo" aria-pressed="false">To do <span class="n">0</span></button>
+      <button type="button" class="chip" data-filter="doing" aria-pressed="false">Doing <span class="n">0</span></button>
+      <button type="button" class="chip" data-filter="done" aria-pressed="false">Done <span class="n">0</span></button>
     </div>
     <div id="list"></div>
   </div>
@@ -365,7 +366,9 @@ function render(){
   rows.sort((a,b)=>b.p-a.p||(a.me?1:-1));
   const rk=rows.findIndex(r=>r.me)+1;$("#sRank").textContent=mine?"#"+rk:"-";
   $("#board").innerHTML=rows.map((r,i)=>`<div class="row${r.me?" me":""}"><span class="rank">${i+1}</span><span class="name">${r.n}</span><span class="pts">${r.p} pts</span></div>`).join("");
-  document.querySelectorAll("#filters .chip").forEach(b=>{const on=b.dataset.filter===filter;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
+  const counts={all:S.tasks.length,todo:0,doing:0,done:0};S.tasks.forEach(t=>counts[t.status]++);
+  document.querySelectorAll("#filters .chip").forEach(b=>{const f=b.dataset.filter,on=f===filter,n=b.querySelector(".n");
+    b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");if(n)n.textContent=counts[f]});
   const shown=S.tasks.filter(FILTERS[filter]);
   $("#list").innerHTML=S.tasks.length?shown.map(t=>{
     let st="",btn="";
