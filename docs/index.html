@@ -165,6 +165,7 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
       <button type="button" class="chip" data-filter="doing" aria-pressed="false">Doing <span class="n">0</span></button>
       <button type="button" class="chip" data-filter="done" aria-pressed="false">Done <span class="n">0</span></button>
     </div>
+    <div class="meta" id="leftLine" style="margin:0 0 10px"></div>
     <div id="list"></div>
   </div>
 
@@ -288,6 +289,7 @@ const themeNow=()=>localStorage.getItem(THEMEKEY)==="light"?"light":"dark";
 function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem(THEMEKEY,t);
   const b=$("#themeBtn");if(b){b.textContent="Theme: "+(t==="light"?"light":"dark");b.setAttribute("aria-pressed",t==="light"?"true":"false")}
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="light"?"#f5f7fc":"#0e1424")}
+function minsLabel(m){if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;return h+" h"+(r?" "+r+" min":"")}
 function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 
 $("#add").addEventListener("submit",e=>{e.preventDefault();const f=e.target;
@@ -369,6 +371,9 @@ function render(){
   const counts={all:S.tasks.length,todo:0,doing:0,done:0};S.tasks.forEach(t=>counts[t.status]++);
   document.querySelectorAll("#filters .chip").forEach(b=>{const f=b.dataset.filter,on=f===filter,n=b.querySelector(".n");
     b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");if(n)n.textContent=counts[f]});
+  const left=S.tasks.filter(t=>t.status!=="done"),leftMin=left.reduce((a,t)=>a+t.est,0),ll=$("#leftLine");
+  if(ll){ll.hidden=!S.tasks.length;
+    ll.textContent=!S.tasks.length?"":(left.length?left.length+" task"+(left.length===1?"":"s")+" left \u00b7 "+minsLabel(leftMin)+" by your estimates":"Nothing left to do right now.")}
   const shown=S.tasks.filter(FILTERS[filter]);
   $("#list").innerHTML=S.tasks.length?shown.map(t=>{
     let st="",btn="";
