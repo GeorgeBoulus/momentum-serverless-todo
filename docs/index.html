@@ -76,6 +76,8 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 .filters{margin:0 0 10px}
 .chip{background:var(--card2);color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:7px 12px;font-size:.8rem;font-weight:600}
 .filters .chip{flex:0 0 auto;white-space:nowrap}
+#quickEst{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#quickEst .chip{flex:0 0 auto;white-space:nowrap}
 .chip .n{opacity:.7;font-variant-numeric:tabular-nums;margin-left:2px}
 .chip.on{background:var(--pillbg);color:var(--text);border-color:var(--accent)}
 @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.07)}100%{transform:scale(1)}}
@@ -108,7 +110,7 @@ input[type=text],input[type=number],button,.task label{min-height:46px;font-size
 .row{padding:12px 10px}
 .toast{bottom:16px;width:calc(100vw - 24px);text-align:center}
 }
-@media (max-width:480px){.acts.stack{flex-direction:column;align-items:stretch}.acts.stack>*{flex:1 1 auto;width:100%}.filters .chip{font-size:.85rem;min-height:40px;padding:6px 10px}}
+@media (max-width:480px){.acts.stack{flex-direction:column;align-items:stretch}.acts.stack>*{flex:1 1 auto;width:100%}.filters .chip,#quickEst .chip{font-size:.85rem;min-height:40px;padding:6px 10px}}
 @media (max-width:360px){.hero h1{font-size:1.45rem}.stat b{font-size:1.3rem}}
 html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 </style>
@@ -154,7 +156,13 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
       <input type="number" id="taskEst" name="est" min="1" max="480" value="25" required>
       <button type="submit">Add task</button>
     </form>
-    <div class="meta" style="margin-top:8px">Estimate is in minutes. It locks when you press Start.</div>
+    <div id="quickEst" role="group" aria-label="Common estimates">
+      <button type="button" class="chip" data-min="15" aria-pressed="false">15 min</button>
+      <button type="button" class="chip" data-min="25" aria-pressed="false">25 min</button>
+      <button type="button" class="chip" data-min="45" aria-pressed="false">45 min</button>
+      <button type="button" class="chip" data-min="60" aria-pressed="false">60 min</button>
+    </div>
+    <div class="meta" style="margin-top:8px">Tap a common estimate, or type any number of minutes. The estimate locks when you press Start.</div>
   </div>
 
   <div class="panel">
@@ -295,6 +303,14 @@ function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padS
 $("#add").addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   S.tasks.unshift({id:Date.now().toString(36),title:f.title.value.trim(),est:Number(f.est.value),status:"todo"});
   f.title.value="";save();render()});
+const estInput=$("#taskEst"),quick=$("#quickEst");
+function syncQuick(){if(!estInput||!quick)return;
+  quick.querySelectorAll("button[data-min]").forEach(b=>{const on=Number(b.dataset.min)===Number(estInput.value);
+    b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")})}
+if(quick)quick.addEventListener("click",e=>{const b=e.target.closest("button[data-min]");if(!b)return;
+  estInput.value=b.dataset.min;syncQuick();estInput.focus()});
+if(estInput)estInput.addEventListener("input",syncQuick);
+syncQuick();
 
 let editing=null,undoDel=null,filter="all";
 const FILTERS={all:()=>true,todo:t=>t.status==="todo",doing:t=>t.status==="doing",done:t=>t.status==="done"};
