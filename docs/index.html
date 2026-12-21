@@ -324,8 +324,12 @@ function act(id,a){
   if(a==="saveedit"){saveEdit(t);return}
   if(a==="del"){deleteTask(t);return}
   if(a==="again"){againTask(t);return}
+  if(a==="stop"){stopTask(t);return}
   if(a==="done"){complete(t,now)}
   save();render()}
+function stopTask(t){
+  t.status="todo";delete t.startedAt;editing=null;save();render();
+  toast("Moved back to To do. Your estimate is unlocked again.")}
 function againTask(t){
   const copy={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:t.title,est:t.est,status:"todo"};
   S.tasks.unshift(copy);filter="all";save();render();
@@ -400,7 +404,7 @@ function render(){
     let st="",btn="";
     if(editing===t.id)return `<div class="task ${t.status}" data-task="${t.id}"><div class="editrow"><input type="text" id="edTitle" maxlength="120" value="${esc(t.title)}" aria-label="Task name"><input type="number" id="edEst" min="1" max="480" value="${t.est}" aria-label="Estimate in minutes"${t.status==="todo"?"":" disabled"}></div><div class="acts"><button class="good" data-a="saveedit" data-id="${t.id}">Save</button><button class="ghost" data-a="canceledit" data-id="${t.id}">Cancel</button></div></div>`;
     if(t.status==="todo"){st=`<span class="pill">To do</span>Estimate ${t.est} min`;btn=`<button data-a="start" data-id="${t.id}" aria-label="Start: ${esc(t.title)}">Start</button><button class="ghost" data-a="edit" data-id="${t.id}" aria-label="Edit: ${esc(t.title)}">Edit</button><button class="ghost" data-a="del" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button>`}
-    if(t.status==="doing"){st=`<span class="pill run">In progress</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}" aria-hidden="true">00:00</span><button class="good" data-a="done" data-id="${t.id}" aria-label="Complete: ${esc(t.title)}">Complete</button><button class="ghost" data-a="edit" data-id="${t.id}" aria-label="Edit: ${esc(t.title)}">Edit</button><button class="ghost" data-a="del" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button>`}
+    if(t.status==="doing"){st=`<span class="pill run">In progress</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}" aria-hidden="true">00:00</span><button class="good" data-a="done" data-id="${t.id}" aria-label="Complete: ${esc(t.title)}">Complete</button><button class="ghost" data-a="edit" data-id="${t.id}" aria-label="Edit: ${esc(t.title)}">Edit</button><button class="ghost" data-a="stop" data-id="${t.id}" aria-label="Stop and put back in To do: ${esc(t.title)}">Stop</button><button class="ghost" data-a="del" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button>`}
     if(t.status==="done"){st=`<span class="pill ${t.scored?"ok":"no"}">${t.scored?"+"+t.pts+" pts":"Not scored"}</span>Done in ${t.actualMin<1?Math.max(1,Math.round(t.actualMin*60))+" sec":t.actualMin.toFixed(1)+" min"} (estimate ${t.est} min)${t.proof?` · proof ${t.proof}`:""}${t.scored?`<br>${breakdown(t)}`:""}`;
       if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}" aria-label="Add proof photo for ${esc(t.title)}"></label>`;
       btn+=`<button class="ghost" data-a="again" data-id="${t.id}" aria-label="Do again: ${esc(t.title)}">Do again</button>`}
