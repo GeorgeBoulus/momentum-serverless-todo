@@ -399,7 +399,7 @@ function render(){
   const left=S.tasks.filter(t=>t.status!=="done"),leftMin=left.reduce((a,t)=>a+t.est,0),ll=$("#leftLine");
   if(ll){ll.hidden=!S.tasks.length;
     ll.textContent=!S.tasks.length?"":(left.length?left.length+" task"+(left.length===1?"":"s")+" left \u00b7 "+minsLabel(leftMin)+" by your estimates":"Nothing left to do right now.")}
-  const shown=S.tasks.filter(FILTERS[filter]);
+  const shown=S.tasks.filter(FILTERS[filter]).sort((a,b)=>(a.status==="done")-(b.status==="done"));
   $("#list").innerHTML=S.tasks.length?shown.map(t=>{
     let st="",btn="";
     if(editing===t.id)return `<div class="task ${t.status}" data-task="${t.id}"><div class="editrow"><input type="text" id="edTitle" maxlength="120" value="${esc(t.title)}" aria-label="Task name"><input type="number" id="edEst" min="1" max="480" value="${t.est}" aria-label="Estimate in minutes"${t.status==="todo"?"":" disabled"}></div><div class="acts"><button class="good" data-a="saveedit" data-id="${t.id}">Save</button><button class="ghost" data-a="canceledit" data-id="${t.id}">Cancel</button></div></div>`;
