@@ -314,7 +314,7 @@ syncQuick();
 
 let editing=null,undoDel=null,filter="all";
 const FILTERS={all:()=>true,todo:t=>t.status==="todo",doing:t=>t.status==="doing",done:t=>t.status==="done"};
-const FILTER_LABEL={all:"tasks",todo:"to-do tasks",doing:"tasks in progress",done:"finished tasks"};
+const FILTER_LABEL={all:"All",todo:"To do",doing:"Doing",done:"Done"};
 function focusEdit(id){const b=document.querySelector(`[data-task="${id}"] button[data-a="edit"]`);if(b)b.focus()}
 function act(id,a){
   if(a==="canceledit"){editing=null;render();focusEdit(id);return}
@@ -404,12 +404,12 @@ function render(){
     let st="",btn="";
     if(editing===t.id)return `<div class="task ${t.status}" data-task="${t.id}"><div class="editrow"><input type="text" id="edTitle" maxlength="120" value="${esc(t.title)}" aria-label="Task name"><input type="number" id="edEst" min="1" max="480" value="${t.est}" aria-label="Estimate in minutes"${t.status==="todo"?"":" disabled"}></div><div class="acts"><button class="good" data-a="saveedit" data-id="${t.id}">Save</button><button class="ghost" data-a="canceledit" data-id="${t.id}">Cancel</button></div></div>`;
     if(t.status==="todo"){st=`<span class="pill">To do</span>Estimate ${t.est} min`;btn=`<button data-a="start" data-id="${t.id}" aria-label="Start: ${esc(t.title)}">Start</button><button class="ghost" data-a="edit" data-id="${t.id}" aria-label="Edit: ${esc(t.title)}">Edit</button><button class="ghost" data-a="del" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button>`}
-    if(t.status==="doing"){st=`<span class="pill run">In progress</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}" aria-hidden="true">00:00</span><button class="good" data-a="done" data-id="${t.id}" aria-label="Complete: ${esc(t.title)}">Complete</button><button class="ghost" data-a="edit" data-id="${t.id}" aria-label="Edit: ${esc(t.title)}">Edit</button><button class="ghost" data-a="stop" data-id="${t.id}" aria-label="Stop and put back in To do: ${esc(t.title)}">Stop</button><button class="ghost" data-a="del" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button>`}
+    if(t.status==="doing"){st=`<span class="pill run">Doing</span>Estimate ${t.est} min (locked)`;btn=`<span class="timer" data-since="${t.startedAt}" aria-hidden="true">00:00</span><button class="good" data-a="done" data-id="${t.id}" aria-label="Complete: ${esc(t.title)}">Complete</button><button class="ghost" data-a="edit" data-id="${t.id}" aria-label="Edit: ${esc(t.title)}">Edit</button><button class="ghost" data-a="stop" data-id="${t.id}" aria-label="Stop and put back in To do: ${esc(t.title)}">Stop</button><button class="ghost" data-a="del" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button>`}
     if(t.status==="done"){st=`<span class="pill ${t.scored?"ok":"no"}">${t.scored?"+"+t.pts+" pts":"Not scored"}</span>Done in ${t.actualMin<1?Math.max(1,Math.round(t.actualMin*60))+" sec":t.actualMin.toFixed(1)+" min"} (estimate ${t.est} min)${t.proof?` · proof ${t.proof}`:""}${t.scored?`<br>${breakdown(t)}`:""}`;
       if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}" aria-label="Add proof photo for ${esc(t.title)}"></label>`;
       btn+=`<button class="ghost" data-a="again" data-id="${t.id}" aria-label="Do again: ${esc(t.title)}">Do again</button>`}
     return `<div class="task ${t.status}" data-task="${t.id}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">Nothing here yet.<br>Add a task above, press Start, do it, then press Complete to earn points.</div>`;
-  if(S.tasks.length&&!shown.length)$("#list").innerHTML=`<div class="empty">No ${FILTER_LABEL[filter]} right now.<br>Pick another filter to see the rest.</div>`;
+  if(S.tasks.length&&!shown.length)$("#list").innerHTML=`<div class="empty">No tasks in ${FILTER_LABEL[filter]} right now.<br>Pick another filter to see the rest.</div>`;
 }
 document.addEventListener("click",e=>{if(e.target.id==="reset"&&confirm("Clear all demo tasks and points?")){S=fresh();localStorage.removeItem(BKKEY);save();render();return}const f=e.target.closest("button[data-filter]");if(f){filter=f.dataset.filter;render();return}const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
 document.addEventListener("change",e=>{if(e.target.dataset.proof)proof(e.target.dataset.proof,e.target.files[0])});
