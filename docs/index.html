@@ -210,7 +210,8 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
   <footer>
     Momentum is a serverless design on AWS (Lambda, API Gateway, DynamoDB, Cognito, S3, CloudFront).<br>
     This page runs the same scoring rules in your browser so you can try it. Your tasks and points are saved on this device only. There are no accounts and no sync between devices. You can install this page on your phone and use it offline. The AWS backend is a design and is not deployed.<br>
-    <a href="https://github.com/GeorgeBoulus/momentum-serverless-todo">Source and architecture on GitHub</a> · <a href="scoring-test.html">See the scoring rules tested</a> · Built by George Boulus<br><button class="ghost" id="reset" type="button" style="margin-top:10px;padding:7px 12px;font-size:.8rem">Reset demo data</button>
+    <a href="https://github.com/GeorgeBoulus/momentum-serverless-todo">Source and architecture on GitHub</a> · <a href="scoring-test.html">See the scoring rules tested</a> · Built by George Boulus<br><button class="ghost" id="installHelp" type="button" style="margin-top:10px;padding:7px 12px;font-size:.8rem">How to install</button>
+    <button class="ghost" id="reset" type="button" style="margin-top:10px;padding:7px 12px;font-size:.8rem">Reset demo data</button>
   </footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -284,15 +285,19 @@ function celebrate(){const el=$("#sPts").closest(".stat");
   beep()}
 function setSound(on){localStorage.setItem(SNDKEY,on?"on":"off");const b=$("#soundBtn");
   if(b){b.textContent="Sound: "+(on?"on":"off");b.setAttribute("aria-pressed",on?"true":"false")}}
-function showInstallHint(){
+function installHow(){
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  return ios
+    ?"In Safari, tap the Share button, then Add to Home Screen. It then opens like an app and works offline."
+    :"Open the browser menu and choose Install app, or Add to Home screen. It then opens like an app and works offline."}
+function showInstallHint(force){
   const p=$("#installPanel"),t=$("#installText");if(!p||!t)return;
   const installed=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-  if(installed||localStorage.getItem(HINTKEY)==="hidden"||!matchMedia("(max-width: 700px)").matches){p.hidden=true;return}
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-  t.textContent=ios
-    ?"In Safari, tap the Share button, then Add to Home Screen. It then opens like an app and works offline."
-    :"Open the browser menu and choose Install app, or Add to Home screen. It then opens like an app and works offline.";
-  p.hidden=false}
+  if(installed){p.hidden=true;return}
+  if(!force&&(localStorage.getItem(HINTKEY)==="hidden"||!matchMedia("(max-width: 700px)").matches)){p.hidden=true;return}
+  t.textContent=installHow();
+  p.hidden=false;
+  if(force)p.scrollIntoView({block:"center"})}
 const themeNow=()=>localStorage.getItem(THEMEKEY)==="light"?"light":"dark";
 function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem(THEMEKEY,t);
   const b=$("#themeBtn");if(b){b.textContent="Theme: "+(t==="light"?"light":"dark");b.setAttribute("aria-pressed",t==="light"?"true":"false")}
@@ -420,6 +425,7 @@ $("#undoBtn").addEventListener("click",undoImport);
 $("#soundBtn").addEventListener("click",()=>setSound(!soundOn()));
 $("#themeBtn").addEventListener("click",()=>setTheme(themeNow()==="light"?"dark":"light"));
 $("#installHide").addEventListener("click",()=>{localStorage.setItem(HINTKEY,"hidden");$("#installPanel").hidden=true});
+$("#installHelp").addEventListener("click",()=>showInstallHint(true));
 setSound(soundOn());
 setTheme(themeNow());
 showInstallHint();
