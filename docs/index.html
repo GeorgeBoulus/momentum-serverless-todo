@@ -111,6 +111,7 @@ input[type=text],input[type=number],button,.task label{min-height:46px;font-size
 .toast{bottom:16px;width:calc(100vw - 24px);text-align:center}
 }
 @media (max-width:480px){.acts.stack{flex-direction:column;align-items:stretch}.acts.stack>*{flex:1 1 auto;width:100%}.filters .chip,#quickEst .chip{font-size:.85rem;min-height:40px;padding:6px 10px}}
+@media (max-width:480px){.acts.acts4{display:grid;grid-template-columns:1fr 1fr;gap:6px}.acts.acts4 .timer{grid-column:1 / -1}.acts.acts4>*{width:auto}}
 @media (max-width:360px){.hero h1{font-size:1.45rem}.stat b{font-size:1.3rem}.day{padding:6px 2px}.day span{font-size:.62rem;letter-spacing:0}}
 html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
 </style>
@@ -415,7 +416,7 @@ function render(){
     if(t.status==="done"){st=`<span class="pill ${t.scored?"ok":"no"}">${t.scored?"+"+t.pts+" pts":"Not scored"}</span>Done in ${t.actualMin<1?Math.max(1,Math.round(t.actualMin*60))+" sec":t.actualMin.toFixed(1)+" min"} (estimate ${t.est} min)${t.proof?` · proof ${t.proof}`:""}${t.scored?`<br>${breakdown(t)}`:""}`;
       if(t.proof!=="approved")btn=`<label class="ghost" style="cursor:pointer;padding:11px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600">Add proof<input type="file" accept="image/jpeg" hidden data-proof="${t.id}" aria-label="Add proof photo for ${esc(t.title)}"></label>`;
       btn+=`<button class="ghost" data-a="again" data-id="${t.id}" aria-label="Do again: ${esc(t.title)}">Do again</button>`}
-    return `<div class="task ${t.status}" data-task="${t.id}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts">${btn}</div></div>`}).join(""):`<div class="empty">Nothing here yet.<br>Add a task above, press Start, do it, then press Complete to earn points.</div>`;
+    return `<div class="task ${t.status}" data-task="${t.id}"><div><h3>${esc(t.title)}</h3><div class="meta">${st}</div></div><div class="acts${t.status==="doing"?" acts4":""}">${btn}</div></div>`}).join(""):`<div class="empty">Nothing here yet.<br>Add a task above, press Start, do it, then press Complete to earn points.</div>`;
   if(S.tasks.length&&!shown.length)$("#list").innerHTML=`<div class="empty">No tasks in ${FILTER_LABEL[filter]} right now.<br>Pick another filter to see the rest.</div>`;
 }
 document.addEventListener("click",e=>{if(e.target.id==="reset"&&confirm("Clear all demo tasks and points?")){S=fresh();localStorage.removeItem(BKKEY);save();render();return}const f=e.target.closest("button[data-filter]");if(f){filter=f.dataset.filter;render();return}const b=e.target.closest("button[data-a]");if(b)act(b.dataset.id,b.dataset.a)});
