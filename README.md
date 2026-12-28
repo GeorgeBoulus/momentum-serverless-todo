@@ -16,9 +16,12 @@ Momentum is a to-do application that rewards **consistency and honesty**, not ju
 
 What works in the demo today:
 
-- add a task with a time estimate, start it, complete it;
+- add a task with a time estimate, start it, complete it, or press Stop to put a task you started by mistake back in To do;
+- one-tap estimate buttons (15, 25, 45 or 60 minutes) so a task is quick to add on a phone;
 - the scoring rules from this design: +10 for finishing, +5 when the estimate was within 20% (or +2 within 50%), +3 for the first scored task of the day, +5 for an approved proof photo, a cap of 10 scored tasks a day, and a 5-second minimum instead of the designed 2 minutes so the demo is quick to try;
-- rename a task or change its estimate before you start it, and undo a delete;
+- filter buttons (All, To do, Doing, Done) that show how many tasks sit behind each one, with a line under them saying how much work is left in tasks and minutes;
+- rename a task or change its estimate before you start it, undo a delete, and add a finished task back to the list with "Do again";
+- unfinished tasks stay above finished ones, so whatever is still open is always at the top;
 - a week strip with your current streak, your best streak and the days you were active;
 - a light and a dark theme, and an optional completion sound that is off until you turn it on;
 - export a backup file of your tasks and points, import one back, and undo an import;
@@ -33,13 +36,13 @@ It then opens without the browser bars and keeps working with no connection.
 
 **What the demo is not.** There are no accounts and no sync between devices: everything is saved in that one browser, and clearing site data deletes it. The other names on the leaderboard are made-up sample data and there are no prizes. Those parts need the AWS backend described below, which is a design and is not deployed.
 
-The demo is one file, [`docs/index.html`](docs/index.html), served by GitHub Pages. Its scoring rules are checked by [`tests/scoring.test.html`](tests/scoring.test.html), which drives the real page in a frame: serve a copy of the repo with any static server (`python3 -m http.server`) and open `/tests/scoring.test.html?app=../docs/index.html`.
+The demo is one page, [`docs/index.html`](docs/index.html), served by GitHub Pages. Its scoring rules are checked by a test page that drives the real app in a frame: the published copy is [scoring-test.html](https://georgeboulus.github.io/momentum-serverless-todo/scoring-test.html) (8 checks, all passing), and the same page lives in [`tests/scoring.test.html`](tests/scoring.test.html) if you want to run it against a local copy: serve the repo with any static server (`python3 -m http.server`) and open `/tests/scoring.test.html?app=../docs/index.html`.
 
 ---
 
 ![Solution architecture](architecture.png)
 
-**Where things are:** the live browser demo in `docs/` (one page plus its manifest, icons and service worker), design and diagram in this README (sections 2 to 14), reference Lambda code in `src/`, API spec in `docs/openapi.yaml`, offline unit tests and the demo's scoring test page in `tests/`, a React frontend in `frontend/`. The AWS backend is not deployed.
+**Where things are:** the live browser demo in `docs/` (one page, its scoring test page, manifest, icons and service worker), design and diagram in this README (sections 2 to 14), reference Lambda code in `src/`, API spec in `docs/openapi.yaml`, offline unit tests and the demo's scoring test page in `tests/`, a React frontend in `frontend/`. The AWS backend is not deployed.
 
 ---
 
