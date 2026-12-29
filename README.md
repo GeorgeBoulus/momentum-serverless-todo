@@ -145,6 +145,32 @@ A task is **eligible** only if it was actually worked on (started, and at least 
 | Amazon CloudWatch and AWS CloudTrail | Monitoring, alarms and an audit trail |
 | Amazon Route 53 and AWS Certificate Manager | Custom domain and TLS certificate |
 
+### Lambda environment variables
+
+The reference functions read their configuration from environment variables, so no secret and no table name sits in the code. Set these when you create the functions (deployment step 4). "Required" means the function will not start without it; the rest fall back to the default shown, which is the value this design assumes.
+
+| Variable | Used by | Default in code | What it holds |
+|---|---|---|---|
+| `TASKS_TABLE` | `tasks-api`, `upload-url`, `proof-verifier`, `scoring-engine` | required | Name of the tasks table |
+| `SCORES_TABLE` | `leaderboard-api`, `scoring-engine`, `weekly-closer` | required | Weekly score totals per user |
+| `HASHES_TABLE` | `proof-verifier` | required | Photo hashes, used to reject duplicates |
+| `AWARDS_TABLE` | `leaderboard-api`, `weekly-closer` | required | Awards written by the weekly close |
+| `CATALOG_TABLE` | `leaderboard-api`, `weekly-closer` | required | Reward catalog for the current week |
+| `PROOF_BUCKET` | `upload-url` | required | Private proof photo bucket |
+| `USER_POOL_ID` | `weekly-closer` | required | Cognito user pool, used to look up winner email addresses |
+| `SENDER_EMAIL` | `weekly-closer` | required | Verified SES sender address |
+| `OPS_TOPIC_ARN` | `weekly-closer` | required | SNS topic for operational alerts |
+| `APP_TIMEZONE` | `tasks-api`, `leaderboard-api`, `scoring-engine`, `weekly-closer` | `Africa/Cairo` | The one timezone that defines every day and every week |
+| `MIN_ACTIVE_MIN` | `tasks-api` | `2` | Minimum real work time before a task can score |
+| `DAILY_SCORED_CAP` | `tasks-api` | `10` | Scored tasks allowed per local day |
+| `BASE_POINTS` | `scoring-engine` | `10` | Points for finishing a task |
+| `PROOF_BONUS` | `scoring-engine` | `5` | Points for an approved proof photo |
+| `DAILY_BONUS` | `scoring-engine` | `3` | Points for the first scored task of the day |
+| `MAX_PHOTO_BYTES` | `upload-url` | `5242880` (5 MB) | Largest accepted proof photo |
+| `ALLOWED_ORIGIN` | `tasks-api`, `upload-url`, `leaderboard-api` | `*` | CORS origin. The `*` is there so a local copy works without configuration; set it to the site's origin in production, as §9 assumes. |
+
+The demo page in `docs/` reads no environment variables at all: it is static and keeps everything in the browser.
+
 ## 6. Data model (DynamoDB, on-demand capacity)
 
 | Table | Key | Purpose |
