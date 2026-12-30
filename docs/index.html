@@ -204,7 +204,7 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
         <tr><td>Proof photo approved</td><td>+5</td></tr>
         <tr><td>First scored task of the day</td><td>+3</td></tr>
       </table>
-      <p>At most 10 scored tasks a day, and a task needs real active time to count. Days and weeks use Cairo time.</p>
+      <p>At most 10 scored tasks a day, and a task needs at least 5 seconds of active time to count (2 minutes in the real design, shortened here so the demo is quick to try). Days and weeks use Cairo time.</p>
     </details>
   </div>
 
@@ -362,7 +362,7 @@ function complete(t,now){
   const day=dayOf(now),wk=weekOf(now);
   const doneToday=S.tasks.filter(x=>x.status==="done"&&x!==t&&x.scored&&dayOf(x.completedAt)===day).length;
   t.scored=secs>=MIN_ACTIVE_S&&doneToday<CAP;
-  if(!t.scored){t.pts=0;toast(secs<MIN_ACTIVE_S?"Too quick to count. Stay with the task a little longer, then press Complete.":"That is 10 scored tasks today, the daily cap. Tasks after that are saved but not scored.");return}
+  if(!t.scored){t.pts=0;toast(secs<MIN_ACTIVE_S?"Too quick to count: a task needs 5 seconds of work. Stay with it a little longer, then press Complete.":"That is 10 scored tasks today, the daily cap. Tasks after that are saved but not scored.");return}
   const acc=accuracy(t.est,t.actualMin);t.acc=acc;let p=BASE+acc;
   if(!S.days.includes(day)){S.days.push(day);p+=DAILY;t.dailyBonus=true}
   t.pts=p;S.scores[wk]=(S.scores[wk]||0)+p;
